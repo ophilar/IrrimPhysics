@@ -5,7 +5,12 @@ from pathlib import Path
 from irrimphysics.config import ScenarioConfig
 
 
-def write_vplanet_interior_case(cfg: ScenarioConfig, directory: str | Path) -> Path:
+def write_vplanet_interior_case(
+    cfg: ScenarioConfig,
+    directory: str | Path,
+    *,
+    stop_time_years: float,
+) -> Path:
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
 
@@ -16,7 +21,7 @@ def write_vplanet_interior_case(cfg: ScenarioConfig, directory: str | Path) -> P
 
     (directory / "sun.in").write_text(
         """sName sun
-dMass 1
+dMass {cfg.star.initial_mass_solar}
 dSemi 0
 dEcc 0
 dRadius 0.00135
@@ -74,7 +79,7 @@ dMinValue 1e-12
 bDoForward 1
 bVarDt 1
 dEta 0.1
-dStopTime 1.2e10
+dStopTime {stop_time_years}
 dOutputTime {cfg.interior.output_interval_years}
 """
     path = directory / "vpl.in"
