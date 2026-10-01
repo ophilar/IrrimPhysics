@@ -84,7 +84,7 @@ def load_search_problem(path: str | Path) -> ScenarioSearchProblem:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     base = Path(data["base_scenario"])
     if not base.is_absolute():
-        base = (path.parent.parent / base).resolve() if not base.exists() else base.resolve()
+        base = (path.parent.parent / base).resolve()
 
     parameters = tuple(
         ScenarioParameter(
