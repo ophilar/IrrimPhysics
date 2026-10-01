@@ -9,8 +9,9 @@ def write_vplanet_interior_case(cfg: ScenarioConfig, directory: str | Path) -> P
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
 
+    rock_mass_earth = cfg.planet.mass_earth * (1.0 - cfg.planet.water_mass_fraction)
     rock_scale = (
-        cfg.planet.mass_earth * cfg.interior.radionuclide_abundance_earth_per_rock_mass
+        rock_mass_earth * cfg.interior.radionuclide_abundance_earth_per_rock_mass
     )
 
     (directory / "sun.in").write_text(
