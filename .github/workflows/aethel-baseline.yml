@@ -2,11 +2,6 @@ name: Aethel baseline simulation
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scenarios/aethel/**"
-      - "scripts/summarize_spiroid.py"
-      - ".github/workflows/aethel-baseline.yml"
 
 jobs:
   simulate:
