@@ -1,31 +1,105 @@
 # IrrimPhysics
 
-Scientific simulation and parameter inference for physical worlds.
+Scientific forward simulation and parameter inference for physical worlds.
 
-## Architecture
-
-IrrimPhysics deliberately separates two concerns:
-
-1. **Physics** — given physical initial conditions and model choices, evolve the system and return physical state/history. Physics code has no knowledge of stories, canon, or desired outcomes.
-2. **Fitting** — given external requirements, vary physical parameters and call the physics layer as a black box to find physically valid parameter sets whose simulated histories satisfy those requirements.
+## Separation of concerns
 
 ```text
-physical parameters -> physics simulator -> physical history
+physical scenario -> physical engines -> physical histories
 
-requirements -> optimizer/search -> simulator evaluations -> feasible parameter sets
+story requirements -> optimizer -> repeated physical simulations -> feasible parameter sets
 ```
 
-The simulator is intended to orchestrate established scientific engines where possible (for example VPLanet, MESA, REBOUND/REBOUNDx, and climate/interior models) rather than duplicate mature physics.
+The forward simulator never reads story requirements. Aethel is one scenario; the
+physics layer is world-agnostic.
+
+## Aethel physical SSOT
+
+`scenarios/aethel/physical.yaml` is the single source of physical candidate inputs
+and model assumptions.
+
+`problems/aethel.yaml` is separate and contains story-facing fitting requirements.
+
+Generated engine inputs and all derived quantities live under `outputs/` and are
+not authoritative inputs.
+
+## Current physical pipeline
+
+1. MESA stellar track from the latest tracked spiroid source.
+2. Adiabatic orbital response to isotropic stellar mass loss.
+3. VPLanet `RadHeat + ThermInt` interior evolution.
+4. Conductive buried-ocean/ice screening coupled to stellar and geothermal history.
+5. ROWS interior-structure validation when an iron composition is supplied.
+6. Automatic selection of all rising/falling stellar-flux crossing epochs.
+7. ExoPlaSim 3-D climate at selected epochs; AGNI+SOCRATES is an optional
+   radiative-convective cross-check.
+8. Provenance captures the exact commits actually used.
+
+Cheap analytic screens exist for gravity, escape velocity, water pressure,
+high-pressure ice risk, Jeans escape, and moon orbital stability. They are explicitly
+labelled screens rather than replacements for higher-fidelity engines.
+
+## Local Windows 11 execution
+
+Simulation development is local, not GitHub Actions. GitHub workflows are
+manual-only regression/debug tools.
+
+Use WSL2/Ubuntu for the scientific stack.
+
+One-time system dependencies:
+
+```powershell
+wsl bash scripts/bootstrap_wsl.sh
+```
+
+Then from PowerShell:
+
+```powershell
+.\scripts\run_aethel.ps1 -Climate exoplasim
+```
+
+Other modes:
+
+```powershell
+.\scripts\run_aethel.ps1 -Climate none
+.\scripts\run_aethel.ps1 -Climate agni
+```
+
+The runner updates every submodule to its latest tracked upstream branch, creates an
+isolated `.venv`, installs current dependencies, runs tests and preflight checks,
+then executes the forward pipeline and plots. AGNI mode additionally requires a
+current Julia installation.
+
+## Useful commands
+
+```bash
+python -m irrimphysics validate --environment
+python -m irrimphysics forward
+python -m irrimphysics plot
+python -m irrimphysics rows-fit-radius
+python -m irrimphysics fit-screening
+python -m irrimphysics climate --engine exoplasim
+python -m irrimphysics agni-configs
+```
+
+## Still input-limited, not implementation-limited
+
+Some high-fidelity calculations intentionally remain disabled until physical inputs
+exist:
+
+- multi-Gyr moon tidal evolution: no moon mass/radius/dissipation candidate selected;
+- hydrodynamic atmospheric escape: the MESA track does not provide a defensible XUV
+  history for the complete post-main-sequence evolution;
+- formation/devolatilization history: no formation model/candidate has yet been
+  selected.
+
+The code reports these gaps instead of inventing parameters.
 
 ## Principles
 
 - Scientific realism is a hard constraint.
-- Derived quantities are computed, not manually canonized.
 - Story requirements never enter physical equations.
-- Model assumptions, engine versions, and provenance must be explicit.
+- Derived quantities are computed, not manually canonized.
+- Prefer validated external scientific engines over bespoke physics.
+- Upstream engines track their latest branches; individual runs record exact commits.
 - Uncertainty and parameter ranges are first-class.
-- A solution is a reproducible parameter set + engine configuration + output history.
-
-## Status
-
-Initial scaffold. The first target problem is a long-timescale planetary-system evolution pipeline suitable for Aethel, but the physics layer is world-agnostic.
