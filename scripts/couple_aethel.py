@@ -21,7 +21,7 @@ GREENHOUSE_OFFSETS_K = [0.0, 20.0, 40.0]
 
 ROOT = Path(".")
 TRACK = ROOT / "vendor/spiroid/examples/data/star/evolution/mesa_10.csv"
-VPL_OUT = ROOT / "outputs/aethel/vplanet/aethel.aethel.forward"
+VPL_DIR = ROOT / "outputs/aethel/vplanet"
 OUT = ROOT / "outputs/aethel/coupled"
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -48,8 +48,13 @@ def load_mesa():
     return rows
 
 def load_vplanet():
+    files = sorted(VPL_DIR.glob("*.forward"))
+    if not files:
+        raise RuntimeError(f"No VPLanet .forward output found in {VPL_DIR}")
+    preferred = [p for p in files if "aethel" in p.name.lower()]
+    path = preferred[0] if preferred else files[0]
     rows=[]
-    with VPL_OUT.open(encoding="utf-8") as f:
+    with path.open(encoding="utf-8") as f:
         for line in f:
             if not line.strip() or line.startswith("#"):
                 continue
@@ -65,7 +70,7 @@ def load_vplanet():
                 "radiogenic_power_w": float(vals[3]),
             })
     if not rows:
-        raise RuntimeError(f"No VPLanet output parsed from {VPL_OUT}")
+        raise RuntimeError(f"No VPLanet output parsed from {path}")
     return rows
 
 def nearest(rows, age):
