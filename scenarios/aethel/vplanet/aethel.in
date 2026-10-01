@@ -1,0 +1,33 @@
+sName aethel
+saModules radheat thermint
+
+# Current physical baseline
+dMass -0.22
+dRadius -0.665
+dRotPeriod -1
+dObliquity 23.5
+dRadGyra 0.5
+dEcc 0.0
+dSemi -6.0
+
+# Earth-like primordial radionuclide abundance per unit rocky mass.
+# Negative values scale VPLanet's primordial-Earth normalization.
+d40KPowerMan -0.22
+d40KPowerCore -0.22
+d40KPowerCrust -0.22
+d232ThPowerMan -0.22
+d232ThPowerCore -0.22
+d232ThPowerCrust -0.22
+d235UPowerMan -0.22
+d235UPowerCore -0.22
+d235UPowerCrust -0.22
+d238UPowerMan -0.22
+d238UPowerCore -0.22
+d238UPowerCrust -0.22
+
+# Initial thermal state; sensitivity sweeps should vary these.
+dTMan 3000
+dTCore 6000
+dActViscMan 3e5
+
+saOutputOrder -Time -TMan -TCore -RadPowerTotal -SurfEnFluxTotal -HflowUMan -HflowCMB -RIC
