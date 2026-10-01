@@ -34,6 +34,6 @@ def test_epoch_selector_interpolates_rising_crossing():
         StellarState(2.0, 1.0, 2.0, 4.0, 5772.0, 6.0, 1.5),
     ]
     epochs = select_physical_epochs(states, [1.0])
-    crossing = next(x for x in epochs if x["kind"] == "rising_flux_crossing")
+    crossing = next(x for x in epochs if x["kind"] == "flux_crossing" and x["direction"] == "rising")
     assert crossing["age_yr"] == 1.5
     assert crossing["irradiance_earth"] == 1.0
