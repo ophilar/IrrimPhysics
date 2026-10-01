@@ -53,14 +53,27 @@ model.configure(
     snapshots=0,
 )
 
-balanced = model.runtobalance(
-    threshold=5e-4,
-    baseline=20,
-    maxyears=80,
-    minyears=30,
-    crashifbroken=True,
-    clean=True,
-)
+try:
+    balanced = model.runtobalance(
+        threshold=5e-4,
+        baseline=20,
+        maxyears=80,
+        minyears=30,
+        crashifbroken=True,
+        clean=True,
+    )
+except Exception:
+    import traceback
+    traceback.print_exc()
+    crash_root = Path("outputs/aethel/exoplasim")
+    for p in sorted(crash_root.rglob("*")):
+        if p.is_file() and p.stat().st_size < 200_000:
+            print(f"\n===== {p} =====")
+            try:
+                print(p.read_text(errors="replace"))
+            except Exception:
+                pass
+    raise
 
 ts = model.gethistory("ts", mean=True)
 summary = {
