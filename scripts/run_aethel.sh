@@ -24,6 +24,9 @@ case "$CLIMATE" in
     python3 -m pip install --upgrade ./vendor/exoplasim
     python3 -m irrimphysics climate --scenario scenarios/aethel/physical.yaml --engine exoplasim
     ;;
+  agni)
+    bash scripts/run_agni.sh
+    ;;
   *)
     echo "Unsupported climate engine: $CLIMATE" >&2
     exit 2
