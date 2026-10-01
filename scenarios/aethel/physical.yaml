@@ -1,0 +1,62 @@
+name: aethel
+
+# Physical candidate only. Story requirements belong in problems/aethel.yaml.
+planet:
+  mass_earth: 0.22
+  radius_earth: 0.665
+  initial_semimajor_axis_au: 6.0
+  eccentricity: 0.0167
+  rotation_period_days: 1.0
+  obliquity_deg: 23.5
+  water_mass_fraction: 0.0065
+
+star:
+  initial_mass_solar: 1.0
+  mesa_track: vendor/spiroid/examples/data/star/evolution/mesa_10.csv
+  minimum_track_age_years: 1000000.0
+
+atmosphere:
+  surface_pressure_bar: 3.0
+  dry_vmr:
+    N2: 0.9196
+    O2: 0.0800
+    CO2: 0.0004
+
+interior:
+  radionuclide_abundance_earth_per_rock_mass: 1.0
+  initial_mantle_temperature_k: 3000.0
+  initial_core_temperature_k: 6000.0
+  mantle_viscosity_activation: 300000.0
+  output_interval_years: 10000000.0
+
+ocean_ice:
+  frozen_albedo: 0.60
+  basal_melting_temperature_k: 250.0
+  water_density_kg_m3: 1000.0
+  high_pressure_ice_screen_gpa: 0.60
+  ice_conductivity_coefficient_w_m: 651.0
+
+moon:
+  enabled: false
+  mass_earth: null
+  semimajor_axis_km: null
+  eccentricity: 0.0
+
+climate:
+  preferred_engine: exoplasim
+  epoch_flux_targets_earth: [0.5, 1.0, 1.5]
+  exoplasim:
+    resolution: T21
+    layers: 10
+    ncpus: 4
+    min_years: 30
+    max_years: 80
+    balance_threshold: 0.0005
+  agni:
+    initial_h2o_vmr: 0.01
+    surface_albedo: 0.07
+    num_levels: 44
+
+execution:
+  output_root: outputs/aethel
+  update_engines_to_latest: true
