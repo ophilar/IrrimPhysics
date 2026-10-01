@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from irrimphysics.analysis import write_climate_analysis
 from irrimphysics.config import ScenarioConfig
 from irrimphysics.constants import S0
 from irrimphysics.physics.planet import planet_metrics
@@ -91,4 +92,5 @@ def run_selected_exoplasim_epochs(
     (output_root / "summary.json").write_text(
         json.dumps(results, indent=2), encoding="utf-8"
     )
+    write_climate_analysis(results, output_root / "analysis.json")
     return results
