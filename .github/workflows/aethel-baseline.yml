@@ -1,0 +1,45 @@
+name: Aethel baseline simulation
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scenarios/aethel/**"
+      - "scripts/summarize_spiroid.py"
+      - ".github/workflows/aethel-baseline.yml"
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Update scientific engines
+        run: |
+          git submodule sync --recursive
+          git submodule update --init --remote --recursive
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build latest spiroid
+        run: cargo install --path vendor/spiroid --force
+
+      - name: Run Aethel stellar-orbital evolution
+        run: |
+          mkdir -p outputs/aethel/spiroid
+          spiroid scenarios/aethel/spiroid/baseline.conf outputs/aethel/spiroid
+
+      - name: Summarize
+        run: |
+          FILE=$(find outputs/aethel/spiroid -name '*.jsonl' | head -n 1)
+          python scripts/summarize_spiroid.py "$FILE" | tee outputs/aethel/spiroid/summary.txt
+
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: aethel-baseline-spiroid
+          path: outputs/aethel/spiroid
