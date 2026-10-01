@@ -2,11 +2,6 @@ name: Aethel VPLanet interior
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scenarios/aethel/vplanet/interior/**"
-      - "scripts/couple_aethel_timeline.py"
-      - ".github/workflows/aethel-vplanet-interior.yml"
 
 jobs:
   simulate:
