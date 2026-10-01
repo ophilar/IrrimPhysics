@@ -1,0 +1,77 @@
+name: Aethel AGNI climate
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/generate_aethel_agni.py"
+      - "scripts/summarize_aethel_agni.py"
+      - "scenarios/aethel/vplanet/interior/**"
+      - ".github/workflows/aethel-agni.yml"
+
+jobs:
+  climate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Update scientific engines
+        run: |
+          git submodule sync --recursive
+          git submodule update --init --remote --recursive
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libnetcdff-dev netcdf-bin gcc gfortran wget unzip
+
+      - name: Setup latest Julia
+        uses: julia-actions/setup-julia@v3
+        with:
+          version: '1'
+
+      - name: Install latest VPLanet
+        run: python -m pip install --upgrade ./vendor/vplanet
+
+      - name: Run Aethel interior
+        working-directory: scenarios/aethel/vplanet/interior
+        run: vplanet vpl.in
+
+      - name: Generate AGNI case from physical histories
+        run: python scripts/generate_aethel_agni.py
+
+      - name: Build latest SOCRATES
+        run: |
+          export LD_LIBRARY_PATH=""
+          export RAD_DIR="$GITHUB_WORKSPACE/vendor/socrates"
+          cd "$RAD_DIR"
+          ./configure
+          ./build_code
+
+      - name: Download latest AGNI physical data
+        working-directory: vendor/agni
+        run: |
+          ./src/get_data.sh basic
+          ./src/get_fastchem.sh -y
+
+      - name: Build latest AGNI
+        run: |
+          export RAD_DIR="$GITHUB_WORKSPACE/vendor/socrates"
+          export RAD_BIN="$RAD_DIR/bin/"
+          export LD_LIBRARY_PATH=""
+          export FC=$(command -v gfortran)
+          julia --project=vendor/agni -e 'using Pkg; Pkg.instantiate(); Pkg.build()'
+
+      - name: Run Aethel radiative-convective climate
+        run: |
+          export RAD_DIR="$GITHUB_WORKSPACE/vendor/socrates"
+          export RAD_BIN="$RAD_DIR/bin/"
+          export FC_DIR="$GITHUB_WORKSPACE/vendor/agni/fastchem"
+          export LD_LIBRARY_PATH=""
+          julia --project=vendor/agni vendor/agni/agni.jl scenarios/aethel/agni/1x.toml
+
+      - name: Summarize climate
+        run: python scripts/summarize_aethel_agni.py
