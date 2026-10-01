@@ -2,11 +2,6 @@ name: Aethel MESA orbit
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scripts/run_aethel_mesa_orbit.py"
-      - "scripts/plot_aethel_mesa_orbit.py"
-      - ".github/workflows/aethel-mesa.yml"
 
 jobs:
   simulate:
