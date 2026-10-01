@@ -1,0 +1,30 @@
+name: aethel
+
+# Story/world requirements consumed only by the fitting layer.
+# The physical simulator must never read this file directly.
+
+search_parameters:
+  planet_mass_earth: [0.10, 0.60]
+  planet_radius_earth: [0.45, 1.00]
+  water_mass_fraction: [0.0001, 0.03]
+  star_initial_mass_solar: [0.85, 1.10]
+
+requirements:
+  - name: surface_gravity
+    output: surface_gravity_earth
+    range: [0.48, 0.52]
+
+fixed:
+  initial_semimajor_axis_au: 6.0
+
+future_requirements:
+  - long_lived_pre_thaw_liquid_water
+  - direct_or_effective_water_rock_geochemical_exchange
+  - red_giant_surface_thaw
+  - sufficiently_long_surface_habitable_interval
+  - post_giant_branch_frozen_state
+  - golden_age_surface_pressure
+  - golden_age_temperature
+
+notes:
+  - Future requirements are intentionally not numerically encoded until the corresponding physical engines expose defensible outputs.
