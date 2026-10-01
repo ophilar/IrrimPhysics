@@ -1,23 +1,19 @@
 # Engines
 
-## Pinned submodules
+## Update policy
 
-- VPLanet: pinned to official release v2.5.36.
-- spiroid: pinned to commit 12f80af22aaa4adc0ad317f78d5cc313d60f42d1.
+IrrimPhysics uses the latest available upstream engine versions.
 
-These are physical engines. They do not receive story requirements.
+- VPLanet tracks upstream `main`.
+- spiroid tracks upstream `main`.
+- `scripts/bootstrap-engines.sh` updates submodules with `--remote` before installation.
+- REBOUND/REBOUNDx are installed from current compatible Python releases.
+- MESA is external; use the latest official release and record the version used for each run.
 
-## Package dependencies
+## Reproducibility
 
-REBOUND/REBOUNDx are installed through the Python optional dependency group because they provide native Python interfaces.
-
-## MESA
-
-MESA is not vendored. Use an official released MESA installation and expose it through `MESA_DIR`.
-IrrimPhysics should store the inlists, track conversion, checksums, and engine version required to reproduce a run.
+Runs record the exact engine versions/commits actually used. The repository does not deliberately pin them as the preferred versions.
 
 ## Boundary
 
-Adapters translate IrrimPhysics physical parameter objects into engine inputs and normalize outputs into physical histories.
-
-The fitting layer is the only layer allowed to evaluate narrative/world requirements.
+Adapters translate IrrimPhysics physical parameters into engine inputs and normalize outputs into physical histories. Story requirements remain confined to the fitting layer.
