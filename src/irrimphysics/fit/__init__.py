@@ -1,5 +1,13 @@
 from .requirements import Requirement, RangeRequirement
 from .search import Parameter, SearchProblem, SearchResult, search
+from .scenario import (
+    MetricRange,
+    ScenarioParameter,
+    ScenarioSearchProblem,
+    ScenarioSearchResult,
+    load_search_problem,
+    search_scenario,
+)
 
 __all__ = [
     "Requirement",
@@ -8,4 +16,10 @@ __all__ = [
     "SearchProblem",
     "SearchResult",
     "search",
+    "MetricRange",
+    "ScenarioParameter",
+    "ScenarioSearchProblem",
+    "ScenarioSearchResult",
+    "load_search_problem",
+    "search_scenario",
 ]
