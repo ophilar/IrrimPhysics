@@ -1,0 +1,44 @@
+name: Aethel coupled physics
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scenarios/aethel/vplanet/**"
+      - "scripts/couple_aethel.py"
+      - ".github/workflows/aethel-coupled.yml"
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Update engines to latest upstream
+        run: |
+          git submodule sync --recursive
+          git submodule update --init --remote --recursive
+
+      - name: Install latest VPLanet
+        run: python -m pip install --upgrade ./vendor/vplanet
+
+      - name: Run Aethel interior
+        working-directory: scenarios/aethel/vplanet
+        run: vplanet vpl.in
+
+      - name: Inspect VPLanet outputs
+        run: find scenarios/aethel/vplanet -maxdepth 1 -type f -printf '%f\n'
+
+      - name: Stage thermal history
+        run: |
+          mkdir -p outputs/aethel/vplanet
+          cp scenarios/aethel/vplanet/*.forward outputs/aethel/vplanet/
+
+      - name: Couple MESA stellar history, interior heat and ice/climate
+        run: python scripts/couple_aethel.py
+
+      - name: Show summary
+        run: cat outputs/aethel/coupled/summary.json
