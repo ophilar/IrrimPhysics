@@ -8,7 +8,7 @@ from pathlib import Path
 from irrimphysics.agni import write_selected_agni_configs
 from irrimphysics.climate import load_epochs, run_selected_exoplasim_epochs
 from irrimphysics.config import load_scenario, resolve_repo_path
-from irrimphysics.engines.rows import run_rows
+from irrimphysics.engines.rows import fit_iron_fraction_for_radius, run_rows
 from irrimphysics.pipeline import run_forward
 from irrimphysics.plotting import plot_forward_outputs
 from irrimphysics.validation import failed, validate_environment, validate_physics
@@ -25,6 +25,11 @@ def main() -> None:
     rows = sub.add_parser("rows", help="Evaluate a composition with ROWS")
     rows.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     rows.add_argument("--iron-wt-percent", type=float, required=True)
+
+    rows_fit = sub.add_parser("rows-fit-radius", help="Fit iron fraction to the selected mass/radius/water")
+    rows_fit.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    rows_fit.add_argument("--iron-min", type=float, default=5.0)
+    rows_fit.add_argument("--iron-max", type=float, default=70.0)
 
     fwd = sub.add_parser("forward", help="Run physical forward pipeline")
     fwd.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
@@ -60,6 +65,17 @@ def main() -> None:
             mass_earth=cfg.planet.mass_earth,
             total_iron_weight_fraction_percent=args.iron_wt_percent,
             water_mass_fraction=cfg.planet.water_mass_fraction,
+        )
+        print(json.dumps(asdict(result), indent=2))
+        return
+
+    if args.command == "rows-fit-radius":
+        result = fit_iron_fraction_for_radius(
+            root / "vendor" / "rows",
+            mass_earth=cfg.planet.mass_earth,
+            target_radius_earth=cfg.planet.radius_earth,
+            water_mass_fraction=cfg.planet.water_mass_fraction,
+            iron_bounds_percent=(args.iron_min, args.iron_max),
         )
         print(json.dumps(asdict(result), indent=2))
         return
