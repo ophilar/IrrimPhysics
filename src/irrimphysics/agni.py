@@ -150,7 +150,7 @@ def write_selected_agni_configs(
     directory = Path(directory)
     paths: list[Path] = []
     for i, epoch in enumerate(epochs):
-        if epoch["kind"] != "rising_flux_crossing":
+        if epoch["kind"] != "flux_crossing":
             continue
         target = str(epoch.get("target", i)).replace(".", "_")
         paths.append(
