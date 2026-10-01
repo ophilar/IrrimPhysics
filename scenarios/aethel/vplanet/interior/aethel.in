@@ -1,0 +1,34 @@
+sName aethel
+saModules radheat thermint
+
+# Current physical candidate
+dMass -0.22
+dRadius -0.665
+dRotPeriod -1.0
+dObliquity 23.5
+dRadGyra 0.5
+dEcc 0.0167
+dSemi -6.0
+
+# Initial radionuclide inventories scaled to 0.22 Earth.
+# In VPLanet, negative values multiply the built-in Earth reference inventories.
+d40KPowerMan -0.22
+d40KPowerCore -0.22
+d40KPowerCrust -0.22
+d232ThPowerMan -0.22
+d232ThPowerCore -0.22
+d232ThPowerCrust -0.22
+d235UPowerMan -0.22
+d235UPowerCore -0.22
+d235UPowerCrust -0.22
+d238UPowerMan -0.22
+d238UPowerCore -0.22
+d238UPowerCrust -0.22
+
+# EarthInterior thermal initial conditions; these are model assumptions,
+# not Aethel story requirements.
+dTMan 3000
+dTCore 6000
+dActViscMan 3e5
+
+saOutputOrder -Time -TMan -TCore -RadPowerTotal -SurfEnFluxTotal -HflowUMan -HflowCMB -MagMom -RIC
