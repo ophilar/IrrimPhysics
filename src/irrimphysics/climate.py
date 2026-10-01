@@ -63,12 +63,14 @@ def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path
         clean=True,
     )
     ts = model.gethistory("ts", mean=True)
+    temp_k = float(ts[-1])
     result = {
         "epoch": epoch,
         "balanced": bool(balanced),
         "years_run": int(model.currentyear),
-        "surface_temperature_k_final": float(ts[-1]),
-        "surface_temperature_c_final": float(ts[-1] - 273.15),
+        "surface_temperature_k_final": temp_k,
+        "surface_temperature_c_final": temp_k - 273.15,
+        "surface_liquid_temperature_screen": 273.15 <= temp_k <= 373.15,
     }
     (output_dir / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
@@ -78,10 +80,15 @@ def run_selected_exoplasim_epochs(
     cfg: ScenarioConfig, epochs: list[dict], output_root: str | Path
 ) -> list[dict]:
     results = []
+    output_root = Path(output_root)
+    output_root.mkdir(parents=True, exist_ok=True)
     for i, epoch in enumerate(epochs):
-        if epoch["kind"] != "rising_flux_crossing":
+        if epoch["kind"] != "flux_crossing":
             continue
         results.append(
-            run_exoplasim_epoch(cfg, epoch, Path(output_root) / f"epoch_{i:02d}")
+            run_exoplasim_epoch(cfg, epoch, output_root / f"epoch_{i:02d}")
         )
+    (output_root / "summary.json").write_text(
+        json.dumps(results, indent=2), encoding="utf-8"
+    )
     return results
