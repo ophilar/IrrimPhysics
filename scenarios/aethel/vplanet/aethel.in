@@ -30,4 +30,4 @@ dTMan 3000
 dTCore 6000
 dActViscMan 3e5
 
-saOutputOrder -Time -TMan -TCore -RadPowerTotal -SurfEnFluxTotal -HflowUMan -HflowCMB -RIC
+saOutputOrder Time -TMan -TCore -RadPowerTotal -SurfEnFluxTotal
