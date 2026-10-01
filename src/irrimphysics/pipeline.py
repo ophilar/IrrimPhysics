@@ -5,6 +5,7 @@ import subprocess
 from dataclasses import asdict
 from pathlib import Path
 
+from irrimphysics.analysis import boolean_intervals
 from irrimphysics.config import load_scenario, resolve_repo_path
 from irrimphysics.coupling import couple_stellar_interior
 from irrimphysics.engines.rows import run_rows
@@ -97,6 +98,12 @@ def run_forward(
         },
         "subsurface_ocean": {
             "possible_any": any(bool(x["subsurface_ocean_screen"]) for x in coupled),
+            "screen_intervals_gyr": boolean_intervals(
+                coupled,
+                time_key="age_yr",
+                state_key="subsurface_ocean_screen",
+                time_scale=1e9,
+            ),
         },
         "epochs_file": str(out / "epochs.json"),
         "provenance": engine_provenance(root),
