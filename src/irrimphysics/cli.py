@@ -8,6 +8,7 @@ from pathlib import Path
 from irrimphysics.agni import write_selected_agni_configs
 from irrimphysics.climate import load_epochs, run_selected_exoplasim_epochs
 from irrimphysics.config import load_scenario, resolve_repo_path
+from irrimphysics.io import write_json
 from irrimphysics.engines.rows import fit_iron_fraction_for_radius, run_rows
 from irrimphysics.fit.evaluators import screening_metrics
 from irrimphysics.fit.scenario import load_search_problem, search_scenario
@@ -36,6 +37,7 @@ def main() -> None:
     rows_fit.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     rows_fit.add_argument("--iron-min", type=float, default=5.0)
     rows_fit.add_argument("--iron-max", type=float, default=70.0)
+    rows_fit.add_argument("--output", default=None)
 
     fwd = sub.add_parser("forward", help="Run physical forward pipeline")
     fwd.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
@@ -99,7 +101,10 @@ def main() -> None:
             water_mass_fraction=cfg.planet.water_mass_fraction,
             iron_bounds_percent=(args.iron_min, args.iron_max),
         )
-        print(json.dumps(asdict(result), indent=2))
+        payload = asdict(result)
+        if args.output:
+            write_json(resolve_repo_path(args.output, root), payload)
+        print(json.dumps(payload, indent=2))
         return
 
     if args.command == "forward":
