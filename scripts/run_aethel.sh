@@ -13,7 +13,9 @@ python3 -m pip install --upgrade pip
 python3 -m pip install -e '.[visualization,rebound]'
 python3 -m pip install --upgrade ./vendor/vplanet
 
+python3 -m irrimphysics validate --scenario scenarios/aethel/physical.yaml --environment
 python3 -m irrimphysics forward --scenario scenarios/aethel/physical.yaml
+python3 -m irrimphysics plot --scenario scenarios/aethel/physical.yaml
 
 case "$CLIMATE" in
   none)
