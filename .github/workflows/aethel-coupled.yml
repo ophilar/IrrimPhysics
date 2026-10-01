@@ -2,11 +2,6 @@ name: Aethel coupled physics
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scenarios/aethel/vplanet/**"
-      - "scripts/couple_aethel.py"
-      - ".github/workflows/aethel-coupled.yml"
 
 jobs:
   simulate:
