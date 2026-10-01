@@ -90,6 +90,7 @@ class AgniConfig(BaseModel):
 class ClimateConfig(BaseModel):
     preferred_engine: Literal["none", "exoplasim", "agni"] = "exoplasim"
     epoch_flux_targets_earth: list[float] = Field(default_factory=lambda: [0.5, 1.0, 1.5])
+    epoch_deduplication_years: float = Field(default=1e6, ge=0)
     exoplasim: ExoPlaSimConfig = Field(default_factory=ExoPlaSimConfig)
     agni: AgniConfig = Field(default_factory=AgniConfig)
 
