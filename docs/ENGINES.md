@@ -2,18 +2,35 @@
 
 ## Update policy
 
-IrrimPhysics uses the latest available upstream engine versions.
+IrrimPhysics follows the latest available upstream engine code rather than selecting
+a preferred frozen version.
 
-- VPLanet tracks upstream `main`.
-- spiroid tracks upstream `main`.
-- `scripts/bootstrap-engines.sh` updates submodules with `--remote` before installation.
-- REBOUND/REBOUNDx are installed from current compatible Python releases.
-- MESA is external; use the latest official release and record the version used for each run.
+Tracked submodules:
 
-## Reproducibility
+- VPLanet (`main`) — radiogenic and thermal interior evolution.
+- spiroid (`main`) — currently used as the source of its MESA stellar track;
+  its executable is optional while upstream main has build issues.
+- ExoPlaSim (`master`) — 3-D climate.
+- AGNI (`main`) + SOCRATES (`main`) — radiative-convective climate cross-check.
+- ROWS (`main`) — rocky/ocean-world interior structure and mass-radius validation.
 
-Runs record the exact engine versions/commits actually used. The repository does not deliberately pin them as the preferred versions.
+REBOUND/REBOUNDx are current compatible Python dependencies for orbital verification
+when needed.
+
+`git submodule update --init --remote --recursive` refreshes the tracked engines.
+Every run records the exact engine commits used, so results remain attributable even
+though the preferred policy is "latest".
+
+## MESA
+
+The current 1-Msun stellar history is the MESA-derived track distributed by spiroid.
+IrrimPhysics consumes the track; it does not pretend its own analytic stellar model is
+equivalent to MESA.
+
+A future change to stellar progenitor mass requires a corresponding MESA track. The
+optimizer must not vary stellar mass while silently reusing a 1-Msun track.
 
 ## Boundary
 
-Adapters translate IrrimPhysics physical parameters into engine inputs and normalize outputs into physical histories. Story requirements remain confined to the fitting layer.
+Adapters translate physical scenario inputs into engine inputs and normalize outputs.
+No engine adapter reads `problems/` or any story requirement.
