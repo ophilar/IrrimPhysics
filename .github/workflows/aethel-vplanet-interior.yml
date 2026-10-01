@@ -32,4 +32,4 @@ jobs:
         working-directory: scenarios/aethel/vplanet/interior
         run: |
           ls -lh
-          tail -n 5 aethel.forward
+          tail -n 5 aethel-interior.aethel.forward
