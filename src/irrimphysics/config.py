@@ -89,8 +89,8 @@ class AgniConfig(BaseModel):
 class ClimateConfig(BaseModel):
     preferred_engine: Literal["none", "exoplasim", "agni"] = "exoplasim"
     epoch_flux_targets_earth: list[float] = Field(default_factory=lambda: [0.5, 1.0, 1.5])
-    exoplasim: ExoPlaSimConfig = ExoPlaSimConfig()
-    agni: AgniConfig = AgniConfig()
+    exoplasim: ExoPlaSimConfig = Field(default_factory=ExoPlaSimConfig)
+    agni: AgniConfig = Field(default_factory=AgniConfig)
 
 
 class ExecutionConfig(BaseModel):
@@ -105,9 +105,9 @@ class ScenarioConfig(BaseModel):
     atmosphere: AtmosphereConfig
     interior: InteriorConfig
     ocean_ice: OceanIceConfig
-    moon: MoonConfig = MoonConfig()
-    climate: ClimateConfig = ClimateConfig()
-    execution: ExecutionConfig = ExecutionConfig()
+    moon: MoonConfig = Field(default_factory=MoonConfig)
+    climate: ClimateConfig = Field(default_factory=ClimateConfig)
+    execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
 
 
 def load_scenario(path: str | Path) -> ScenarioConfig:
