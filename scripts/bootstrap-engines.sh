@@ -4,8 +4,10 @@ set -euo pipefail
 git submodule sync --recursive
 git submodule update --init --remote --recursive
 
-python -m pip install --upgrade ./vendor/vplanet
-cargo install --path vendor/spiroid --locked --force
+python3 -m pip install --upgrade pip
+python3 -m pip install -e '.[visualization,rebound]'
+python3 -m pip install --upgrade ./vendor/vplanet
 
-echo "Installed latest VPLanet and spiroid from upstream main."
-echo "MESA is external; use the latest official release and set MESA_DIR."
+echo "Installed IrrimPhysics and latest VPLanet."
+echo "spiroid source is kept current for its MESA track; its executable is optional."
+echo "ExoPlaSim is installed on demand by scripts/run_aethel.sh."
