@@ -30,7 +30,10 @@ def interpolate_flux_crossing(
 
 
 def select_physical_epochs(
-    states: list[StellarState], flux_targets: list[float]
+    states: list[StellarState],
+    flux_targets: list[float],
+    *,
+    deduplication_years: float = 0.0,
 ) -> list[dict[str, float | str]]:
     epochs: list[dict[str, float | str]] = []
 
@@ -41,7 +44,7 @@ def select_physical_epochs(
             if hit is None:
                 continue
             age = float(hit["age_yr"])
-            if last_age is not None and abs(age - last_age) < 1.0:
+            if last_age is not None and abs(age - last_age) < deduplication_years:
                 continue
             direction = "rising" if b.irradiance_earth > a.irradiance_earth else "falling"
             epochs.append(
