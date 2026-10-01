@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("none", "exoplasim")]
+    [ValidateSet("none", "exoplasim", "agni")]
     [string]$Climate = "exoplasim"
 )
 
