@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from irrimphysics.config import ScenarioConfig
+from irrimphysics.constants import S0
+from irrimphysics.physics.planet import planet_metrics
+
+
+def load_epochs(path: str | Path) -> list[dict]:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def exoplasim_partial_pressures(cfg: ScenarioConfig) -> dict[str, float]:
+    return {
+        species: cfg.atmosphere.partial_pressure_bar(species)
+        for species in cfg.atmosphere.dry_vmr
+    }
+
+
+def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path) -> dict:
+    import exoplasim as exo
+
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    metrics = planet_metrics(cfg)
+    exocfg = cfg.climate.exoplasim
+    pp = exoplasim_partial_pressures(cfg)
+
+    model = exo.Model(
+        workdir=str(output_dir / "work"),
+        modelname=f"{cfg.name}_{epoch['kind']}_{epoch.get('target','')}".replace(".", "_"),
+        resolution=exocfg.resolution,
+        layers=exocfg.layers,
+        ncpus=exocfg.ncpus,
+        outputtype=".npz",
+    )
+    model.configure(
+        flux=S0 * float(epoch["irradiance_earth"]),
+        startemp=float(epoch["effective_temperature_k"]),
+        pN2=pp.get("N2", 0.0),
+        pO2=pp.get("O2", 0.0),
+        pCO2=pp.get("CO2", 0.0),
+        pressurebroaden=True,
+        gravity=metrics.gravity_m_s2,
+        radius=cfg.planet.radius_earth,
+        rotationperiod=cfg.planet.rotation_period_days,
+        eccentricity=cfg.planet.eccentricity,
+        obliquity=cfg.planet.obliquity_deg,
+        fixedorbit=True,
+        aquaplanet=True,
+        seaice=True,
+        orography=0.0,
+        snapshots=0,
+    )
+    balanced = model.runtobalance(
+        threshold=exocfg.balance_threshold,
+        baseline=20,
+        maxyears=exocfg.max_years,
+        minyears=exocfg.min_years,
+        crashifbroken=True,
+        clean=True,
+    )
+    ts = model.gethistory("ts", mean=True)
+    result = {
+        "epoch": epoch,
+        "balanced": bool(balanced),
+        "years_run": int(model.currentyear),
+        "surface_temperature_k_final": float(ts[-1]),
+        "surface_temperature_c_final": float(ts[-1] - 273.15),
+    }
+    (output_dir / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    return result
+
+
+def run_selected_exoplasim_epochs(
+    cfg: ScenarioConfig, epochs: list[dict], output_root: str | Path
+) -> list[dict]:
+    results = []
+    for i, epoch in enumerate(epochs):
+        if epoch["kind"] != "rising_flux_crossing":
+            continue
+        results.append(
+            run_exoplasim_epoch(cfg, epoch, Path(output_root) / f"epoch_{i:02d}")
+        )
+    return results
