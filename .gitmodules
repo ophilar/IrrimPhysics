@@ -10,3 +10,11 @@
 	path = vendor/exoplasim
 	url = https://github.com/alphaparrot/ExoPlaSim.git
 	branch = master
+[submodule "vendor/agni"]
+	path = vendor/agni
+	url = https://github.com/nichollsh/AGNI.git
+	branch = main
+[submodule "vendor/socrates"]
+	path = vendor/socrates
+	url = https://github.com/FormingWorlds/SOCRATES.git
+	branch = main
