@@ -7,6 +7,7 @@ from pathlib import Path
 
 from irrimphysics.config import load_scenario, resolve_repo_path
 from irrimphysics.coupling import couple_stellar_interior
+from irrimphysics.engines.rows import run_rows
 from irrimphysics.engines.vplanet_inputs import write_vplanet_interior_case
 from irrimphysics.engines.vplanet_output import find_forward_file, load_interior_history
 from irrimphysics.io import write_csv, write_json
@@ -67,12 +68,24 @@ def run_forward(
     write_json(out / "epochs.json", epochs)
 
     pm = planet_metrics(cfg)
+    rows_result = None
+    if cfg.interior.total_iron_weight_fraction_percent is not None:
+        rows_result = asdict(
+            run_rows(
+                root / "vendor" / "rows",
+                mass_earth=cfg.planet.mass_earth,
+                total_iron_weight_fraction_percent=cfg.interior.total_iron_weight_fraction_percent,
+                water_mass_fraction=cfg.planet.water_mass_fraction,
+            )
+        )
+
     summary = {
         "scenario": cfg.name,
         "planet": asdict(pm),
         "rocky_mass_radius_fractional_residual_screen": rocky_radius_fractional_residual(
             cfg.planet.mass_earth, cfg.planet.radius_earth
         ),
+        "rows_interior_structure": rows_result,
         "moon": asdict(moon_stability_screen(cfg)),
         "jeans_escape_screens_1000K": [asdict(x) for x in atmosphere_jeans_screens(cfg)],
         "stellar": {
