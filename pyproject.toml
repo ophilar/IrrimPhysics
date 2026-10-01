@@ -17,7 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 visualization = ["matplotlib>=3.9", "pandas>=2.2"]
-rebound = ["rebound>=4.4"]
+rebound = ["rebound>=4.4", "reboundx>=4.3"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
