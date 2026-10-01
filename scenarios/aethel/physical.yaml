@@ -24,6 +24,7 @@ atmosphere:
 
 interior:
   radionuclide_abundance_earth_per_rock_mass: 1.0
+  total_iron_weight_fraction_percent: null
   initial_mantle_temperature_k: 3000.0
   initial_core_temperature_k: 6000.0
   mantle_viscosity_activation: 300000.0
