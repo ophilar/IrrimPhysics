@@ -10,7 +10,7 @@ if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) {
     throw "WSL2 is required for the local scientific stack. Install WSL/Ubuntu first."
 }
 
-$WslRepo = (& wsl.exe wslpath -a "$Repo").Trim()
+$WslRepo = (& wsl.exe wslpath -u "$Repo").Trim()
 if (-not $WslRepo) {
     throw "Could not translate repository path into WSL."
 }
