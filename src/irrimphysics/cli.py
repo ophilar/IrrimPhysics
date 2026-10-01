@@ -5,6 +5,7 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
+from irrimphysics.agni import write_selected_agni_configs
 from irrimphysics.climate import load_epochs, run_selected_exoplasim_epochs
 from irrimphysics.config import load_scenario, resolve_repo_path
 from irrimphysics.pipeline import run_forward
@@ -26,6 +27,9 @@ def main() -> None:
 
     plot = sub.add_parser("plot", help="Plot forward physical outputs")
     plot.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+
+    agni = sub.add_parser("agni-configs", help="Generate AGNI configs for selected epochs")
+    agni.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
 
     climate = sub.add_parser("climate", help="Run selected climate epochs")
     climate.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
@@ -58,6 +62,18 @@ def main() -> None:
         return
 
     epochs = load_epochs(out / "epochs.json")
+
+    if args.command == "agni-configs":
+        paths = write_selected_agni_configs(
+            cfg,
+            epochs,
+            out / "coupled_history.csv",
+            out / "agni" / "configs",
+            repo_root=root,
+        )
+        print(json.dumps([str(x) for x in paths], indent=2))
+        return
+
     result = run_selected_exoplasim_epochs(cfg, epochs, out / "exoplasim")
     print(json.dumps(result, indent=2))
 
