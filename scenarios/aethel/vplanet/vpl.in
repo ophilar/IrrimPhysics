@@ -1,0 +1,16 @@
+sSystemName aethel-interior
+iVerbose 5
+bOverwrite 1
+saBodyFiles star.in aethel.in
+sUnitMass solar
+sUnitLength au
+sUnitTime years
+sUnitAngle d
+sUnitTemp K
+bDoLog 1
+iDigits 8
+bDoForward 1
+bVarDt 1
+dEta 0.1
+dStopTime 1.05e10
+dOutputTime 5e7
