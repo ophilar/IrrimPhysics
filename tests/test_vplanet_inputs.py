@@ -12,4 +12,5 @@ def test_vplanet_case_is_generated_from_ssot(tmp_path):
     assert "dMass -0.22" in text
     assert "dRadius -0.665" in text
     assert "dSemi -6.0" in text
-    assert "d40KPowerMan -0.22" in text
+    expected = cfg.planet.mass_earth * (1.0 - cfg.planet.water_mass_fraction)
+    assert f"d40KPowerMan -{expected}" in text
