@@ -1,0 +1,98 @@
+from __future__ import annotations
+
+import shutil
+import subprocess
+from dataclasses import asdict
+from pathlib import Path
+
+from irrimphysics.config import load_scenario, resolve_repo_path
+from irrimphysics.coupling import couple_stellar_interior
+from irrimphysics.engines.vplanet_inputs import write_vplanet_interior_case
+from irrimphysics.engines.vplanet_output import find_forward_file, load_interior_history
+from irrimphysics.io import write_csv, write_json
+from irrimphysics.physics.epochs import select_physical_epochs
+from irrimphysics.physics.escape import atmosphere_jeans_screens
+from irrimphysics.physics.moon import moon_stability_screen
+from irrimphysics.physics.planet import planet_metrics, rocky_radius_fractional_residual
+from irrimphysics.physics.stellar import load_mesa_history
+from irrimphysics.provenance import engine_provenance
+
+
+def _run(command: list[str], cwd: Path) -> None:
+    subprocess.run(command, cwd=cwd, check=True)
+
+
+def run_forward(
+    scenario_path: str | Path,
+    *,
+    repo_root: str | Path | None = None,
+    run_vplanet: bool = True,
+) -> dict:
+    root = Path(repo_root or Path.cwd()).resolve()
+    cfg = load_scenario(resolve_repo_path(scenario_path, root))
+    out = resolve_repo_path(cfg.execution.output_root, root)
+    out.mkdir(parents=True, exist_ok=True)
+
+    stellar = load_mesa_history(cfg, root)
+    write_csv(
+        out / "stellar_history.csv",
+        [
+            {
+                "age_yr": s.age_yr,
+                "stellar_mass_solar": s.mass_solar,
+                "stellar_radius_solar": s.radius_solar,
+                "stellar_luminosity_solar": s.luminosity_solar,
+                "effective_temperature_k": s.effective_temperature_k,
+                "semimajor_axis_au": s.semimajor_axis_au,
+                "irradiance_earth": s.irradiance_earth,
+            }
+            for s in stellar
+        ],
+    )
+
+    work = out / "work" / "vplanet"
+    vpl_in = write_vplanet_interior_case(cfg, work)
+    if run_vplanet:
+        executable = shutil.which("vplanet")
+        if not executable:
+            raise RuntimeError("vplanet executable not found; bootstrap engines first")
+        _run([executable, vpl_in.name], work)
+
+    forward = find_forward_file(work, cfg.name)
+    interior = load_interior_history(forward)
+    coupled = couple_stellar_interior(cfg, stellar, interior)
+    write_csv(out / "coupled_history.csv", coupled)
+
+    epochs = select_physical_epochs(stellar, cfg.climate.epoch_flux_targets_earth)
+    write_json(out / "epochs.json", epochs)
+
+    pm = planet_metrics(cfg)
+    summary = {
+        "scenario": cfg.name,
+        "planet": asdict(pm),
+        "rocky_mass_radius_fractional_residual_screen": rocky_radius_fractional_residual(
+            cfg.planet.mass_earth, cfg.planet.radius_earth
+        ),
+        "moon": asdict(moon_stability_screen(cfg)),
+        "jeans_escape_screens_1000K": [asdict(x) for x in atmosphere_jeans_screens(cfg)],
+        "stellar": {
+            "final_age_gyr": stellar[-1].age_yr / 1e9,
+            "final_mass_solar": stellar[-1].mass_solar,
+            "final_semimajor_axis_au": stellar[-1].semimajor_axis_au,
+            "peak_irradiance_earth": max(x.irradiance_earth for x in stellar),
+            "max_stellar_radius_solar": max(x.radius_solar for x in stellar),
+        },
+        "subsurface_ocean": {
+            "possible_any": any(bool(x["subsurface_ocean_screen"]) for x in coupled),
+        },
+        "epochs_file": str(out / "epochs.json"),
+        "provenance": engine_provenance(root),
+        "limitations": [
+            "Rocky mass-radius relation is a screening relation, not a layered interior solver.",
+            "Ice shell is conductive; convection and detailed H2O phase boundaries are not yet solved.",
+            "Jeans escape is a thermal screen; hydrodynamic/XUV escape requires an XUV history.",
+            "Moon tidal evolution runs only when a moon candidate is supplied.",
+        ],
+    }
+    write_json(out / "summary.json", summary)
+    return summary
