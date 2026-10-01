@@ -32,7 +32,7 @@ out.mkdir(parents=True, exist_ok=True)
 # VPLanet output order:
 # Time, TMan, TCore, RadPowerTotal, SurfEnFluxTotal, HflowUMan, HflowCMB, MagMom, RIC
 vpl = np.loadtxt(vpl_path)
-vpl_age_yr = vpl[:, 0]
+vpl_age_yr = vpl[:, 0] * 1e9  # VPLanet -Time output is in Gyr
 vpl_heat_flux = vpl[:, 4]
 
 mesa = []
