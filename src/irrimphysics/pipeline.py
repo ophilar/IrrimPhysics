@@ -53,7 +53,9 @@ def run_forward(
     )
 
     work = out / "work" / "vplanet"
-    vpl_in = write_vplanet_interior_case(cfg, work)
+    vpl_in = write_vplanet_interior_case(
+        cfg, work, stop_time_years=stellar[-1].age_yr
+    )
     if run_vplanet:
         executable = shutil.which("vplanet")
         if not executable:
