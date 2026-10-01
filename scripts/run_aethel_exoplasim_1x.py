@@ -32,7 +32,7 @@ model = exo.Model(
     modelname="aethel_1x",
     resolution="T21",
     layers=10,
-    ncpus=1,
+    ncpus=4,
     outputtype=".npz",
 )
 
