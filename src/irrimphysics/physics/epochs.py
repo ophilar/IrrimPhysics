@@ -12,6 +12,8 @@ def interpolate_flux_crossing(
     if fa == fb or (target - fa) * (target - fb) > 0:
         return None
     t = (target - fa) / (fb - fa)
+    if not 0.0 <= t <= 1.0:
+        return None
     return {
         "age_yr": a.age_yr + t * (b.age_yr - a.age_yr),
         "irradiance_earth": target,
@@ -31,12 +33,26 @@ def select_physical_epochs(
     states: list[StellarState], flux_targets: list[float]
 ) -> list[dict[str, float | str]]:
     epochs: list[dict[str, float | str]] = []
+
     for target in flux_targets:
+        last_age: float | None = None
         for a, b in zip(states, states[1:]):
             hit = interpolate_flux_crossing(a, b, target)
-            if hit is not None and b.irradiance_earth >= a.irradiance_earth:
-                epochs.append({"kind": "rising_flux_crossing", "target": target, **hit})
-                break
+            if hit is None:
+                continue
+            age = float(hit["age_yr"])
+            if last_age is not None and abs(age - last_age) < 1.0:
+                continue
+            direction = "rising" if b.irradiance_earth > a.irradiance_earth else "falling"
+            epochs.append(
+                {
+                    "kind": "flux_crossing",
+                    "direction": direction,
+                    "target": target,
+                    **hit,
+                }
+            )
+            last_age = age
 
     max_flux = max(states, key=lambda s: s.irradiance_earth)
     max_radius = max(states, key=lambda s: s.radius_solar)
@@ -47,4 +63,6 @@ def select_physical_epochs(
         ("final_track_state", final),
     ]:
         epochs.append({"kind": kind, **asdict(state)})
+
+    epochs.sort(key=lambda x: float(x["age_yr"]))
     return epochs
