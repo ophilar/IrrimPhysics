@@ -1,0 +1,35 @@
+name: Aethel VPLanet interior
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scenarios/aethel/vplanet/interior/**"
+      - ".github/workflows/aethel-vplanet-interior.yml"
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Update scientific engines
+        run: |
+          git submodule sync --recursive
+          git submodule update --init --remote --recursive
+
+      - name: Install latest VPLanet
+        run: python -m pip install --upgrade ./vendor/vplanet
+
+      - name: Run Aethel interior evolution
+        working-directory: scenarios/aethel/vplanet/interior
+        run: vplanet vpl.in
+
+      - name: Show final state
+        working-directory: scenarios/aethel/vplanet/interior
+        run: |
+          ls -lh
+          tail -n 5 aethel.forward
