@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-git submodule update --init --recursive
+git submodule sync --recursive
+git submodule update --init --remote --recursive
 
-python -m pip install ./vendor/vplanet
-cargo install --path vendor/spiroid --locked
+python -m pip install --upgrade ./vendor/vplanet
+cargo install --path vendor/spiroid --locked --force
 
-echo "Installed VPLanet and spiroid."
-echo "MESA is intentionally external; set MESA_DIR to an official release installation."
+echo "Installed latest VPLanet and spiroid from upstream main."
+echo "MESA is external; use the latest official release and set MESA_DIR."
