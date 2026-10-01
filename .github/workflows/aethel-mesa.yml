@@ -22,7 +22,7 @@ jobs:
       - run: python -m pip install --upgrade matplotlib
       - run: python scripts/run_aethel_mesa_orbit.py
       - run: python scripts/plot_aethel_mesa_orbit.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: aethel-mesa-orbit
-          path: outputs/aethel
+      - name: Show result files
+        run: |
+          ls -lh outputs/aethel
+          cat outputs/aethel/summary.json
