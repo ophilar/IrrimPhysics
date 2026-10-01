@@ -1,42 +1,65 @@
 # Architecture
 
-## Physics
+## Authority boundary
 
-The physics layer is a forward model:
+IrrimPhysics has two deliberately separate layers:
 
-physical parameters -> simulator -> physical history
+```text
+physical scenario -> forward simulator -> physical history
+story requirements -> optimizer -> repeated forward simulations -> feasible scenarios
+```
 
-It must not know whether an outcome is desirable for Aethel or any other story.
+The forward simulator never imports or reads `problems/`.
 
-Backends may be:
-- analytic screening calculations;
-- VPLanet;
-- MESA-derived stellar tracks;
-- REBOUND / REBOUNDx;
-- climate models;
-- interior-structure models.
+## Physical SSOT
 
-A backend must record model/engine version and assumptions in its output metadata.
+`scenarios/<world>/physical.yaml` contains physical initial conditions and explicit
+model assumptions. Generated engine-specific files are disposable outputs.
 
-## Fitting
+For Aethel:
+- physical candidate: `scenarios/aethel/physical.yaml`
+- story-facing fitting problem: `problems/aethel.yaml`
 
-The fitting layer solves a different problem:
+## Forward layers
 
-requirements -> parameter search -> repeated simulator calls -> feasible solutions
+1. **Stellar/orbital** — a MESA-derived stellar track; adiabatic orbital response to
+   isotropic stellar mass loss.
+2. **Planet structure** — analytic preflight plus ROWS mass/radius/water/iron
+   validation.
+3. **Interior thermal history** — VPLanet RadHeat + ThermInt.
+4. **Ocean/ice coupling** — coupled stellar + geothermal history with an explicitly
+   low-order conductive buried-ocean screen; ROWS provides independent phase/profile
+   validation.
+5. **Atmosphere** — thermal Jeans escape is a preflight only. Hydrodynamic/XUV escape
+   is disabled until a defensible XUV history is provided.
+6. **Climate** — physical flux-crossing epochs are sampled with ExoPlaSim; AGNI +
+   SOCRATES is an optional independent radiative-convective cross-check.
+7. **Moon** — Roche/Hill/orbital stability is available. Secular tidal evolution is
+   disabled until a physical moon candidate and dissipation parameters exist.
 
-Requirements evaluate simulator outputs. They never modify equations or inject story logic into a physical backend.
+Each run records exact upstream commits even though engines follow latest upstream.
 
-## Fidelity
+## Fidelity rule
 
-Analytic screening is deliberately low fidelity. It exists to:
-- validate architecture;
-- cheaply reject impossible regions;
-- provide sanity checks against external engines.
+A low-order screen may reject obviously inconsistent parameters, but it cannot
+establish a scientific result where a higher-fidelity backend exists. Results carry
+limitations explicitly.
 
-Scientific conclusions should ultimately be based on the highest-fidelity appropriate engine and cross-checked where practical.
+## Optimization
 
-## Aethel
+The optimizer owns requirements and parameter search. It treats forward physics as a
+black box. Cheap screening evaluation exists for early search; expensive
+VPLanet/ROWS/climate evaluations can be promoted later without changing the simulator
+boundary.
 
-Aethel is the first fitting problem, not a special case inside the physics library.
+## Execution
 
-This means IrrimPhysics can simulate arbitrary physical worlds while the Aethel problem supplies external requirements such as target gravity, orbital history, and habitable epochs.
+Development simulations run locally on Windows 11 through WSL2/Codex.
+
+```powershell
+.\scripts\bootstrap_wsl.ps1
+.\scripts\run_aethel.ps1 -Climate exoplasim
+```
+
+GitHub workflows have no push trigger and are not the interactive simulation
+environment.
