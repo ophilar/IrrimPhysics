@@ -2,10 +2,6 @@ name: Aethel ExoPlaSim 1x climate
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scripts/run_aethel_exoplasim_1x.py"
-      - ".github/workflows/aethel-exoplasim-1x.yml"
 
 jobs:
   climate:
