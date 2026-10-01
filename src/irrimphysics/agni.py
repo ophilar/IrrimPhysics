@@ -1,0 +1,165 @@
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+import numpy as np
+
+from irrimphysics.config import ScenarioConfig
+from irrimphysics.constants import R_EARTH, S0
+from irrimphysics.physics.planet import planet_metrics
+
+
+def _load_coupled(path: str | Path) -> tuple[np.ndarray, np.ndarray]:
+    ages: list[float] = []
+    heat: list[float] = []
+    with Path(path).open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            ages.append(float(row["age_yr"]))
+            heat.append(float(row["internal_heat_flux_w_m2"]))
+    if not ages:
+        raise ValueError(f"No coupled history rows in {path}")
+    return np.asarray(ages), np.asarray(heat)
+
+
+def write_agni_config(
+    cfg: ScenarioConfig,
+    epoch: dict,
+    coupled_history: str | Path,
+    path: str | Path,
+    *,
+    repo_root: str | Path = ".",
+) -> Path:
+    ages, heat = _load_coupled(coupled_history)
+    q_int = float(np.interp(float(epoch["age_yr"]), ages, heat))
+
+    metrics = planet_metrics(cfg)
+    agni = cfg.climate.agni
+    h2o = agni.initial_h2o_vmr
+    dry_scale = 1.0 - h2o
+    vmr = {
+        species: frac * dry_scale for species, frac in cfg.atmosphere.dry_vmr.items()
+    }
+    vmr["H2O"] = h2o
+    vmr_text = ", ".join(f"{k}={v:.12g}" for k, v in vmr.items())
+
+    root = Path(repo_root).resolve()
+    outdir = root / cfg.execution.output_root / "agni" / (
+        f"{epoch['kind']}_{epoch.get('target', 'state')}".replace(".", "_")
+    )
+    config_path = Path(path)
+    config_path.parent.mkdir(parents=True, exist_ok=True)
+
+    content = f"""title = "{cfg.name} {epoch['kind']}"
+
+[planet]
+    tmp_surf         = 290.0
+    instellation     = {S0 * float(epoch['irradiance_earth'])}
+    albedo_b         = 0.0
+    s0_fact          = 0.25
+    zenith_angle     = 60.0
+    surface_material = "greybody"
+    albedo_s         = {agni.surface_albedo}
+    radius           = {cfg.planet.radius_earth * R_EARTH}
+    gravity          = {metrics.gravity_m_s2}
+    flux_int         = {q_int}
+    roughness        = 1.0e-4
+    wind_speed       = 10.0
+    skin_k           = 2.0
+    skin_d           = 0.01
+    tmp_magma        = 1700.0
+    star_Teff        = {float(epoch['effective_temperature_k'])}
+
+[files]
+    input_sf   = "vendor/agni/res/spectral_files/Dayspring/16/Dayspring.sf"
+    input_star = "blackbody"
+    output_dir = "{outdir.as_posix()}"
+
+[composition]
+    p_surf      = {cfg.atmosphere.surface_pressure_bar}
+    p_top       = 1e-5
+    vmr_dict    = {{ {vmr_text} }}
+    condensates = ["H2O"]
+
+[execution]
+    clean_output  = true
+    verbosity     = 1
+    max_steps     = 300
+    max_runtime   = 600
+    num_levels    = {agni.num_levels}
+    solution_type = 3
+    solver        = "newton"
+    dx_max        = 50.0
+    initial_state = ["dry", "sat", "H2O"]
+    linesearch    = 2
+    easy_start    = true
+    grey_start    = true
+    converge_atol = 1.0
+    converge_rtol = 1e-2
+    converge_type = 2
+    perturb_all   = true
+
+[physics]
+    chemistry       = false
+    continua        = true
+    rayleigh        = true
+    aerosol         = false
+    cloud           = false
+    overlap_method  = "ee"
+    real_gas        = false
+    thermo_funct    = true
+    sensible_heat   = true
+    conduction      = true
+    latent_heat     = true
+    convection      = true
+    convection_crit = "s"
+    rainout         = true
+    oceans          = true
+    coldtrap        = true
+    demixing        = false
+    evap_efficiency = 0.05
+    grey_lw         = 1e-4
+    grey_sw         = 1e-5
+
+[plots]
+    at_runtime      = false
+    temperature     = false
+    fluxes          = false
+    contribution    = false
+    optical_depth   = false
+    emission        = false
+    albedo          = false
+    mixing_ratios   = false
+    animate         = false
+    height          = false
+    cloud           = false
+    aerosol_optics  = false
+"""
+    config_path.write_text(content, encoding="utf-8")
+    return config_path
+
+
+def write_selected_agni_configs(
+    cfg: ScenarioConfig,
+    epochs: list[dict],
+    coupled_history: str | Path,
+    directory: str | Path,
+    *,
+    repo_root: str | Path = ".",
+) -> list[Path]:
+    directory = Path(directory)
+    paths: list[Path] = []
+    for i, epoch in enumerate(epochs):
+        if epoch["kind"] != "rising_flux_crossing":
+            continue
+        target = str(epoch.get("target", i)).replace(".", "_")
+        paths.append(
+            write_agni_config(
+                cfg,
+                epoch,
+                coupled_history,
+                directory / f"epoch_{i:02d}_{target}.toml",
+                repo_root=repo_root,
+            )
+        )
+    return paths
