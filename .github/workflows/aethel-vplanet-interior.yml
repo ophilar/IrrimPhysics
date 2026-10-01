@@ -33,3 +33,9 @@ jobs:
         run: |
           ls -lh
           tail -n 5 aethel-interior.aethel.forward
+
+      - name: Couple MESA stellar history and VPLanet interior
+        run: python scripts/couple_aethel_timeline.py
+
+      - name: Show coupled summary
+        run: cat outputs/aethel/coupled/summary.json
