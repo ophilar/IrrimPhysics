@@ -31,8 +31,11 @@ not authoritative inputs.
 4. Conductive buried-ocean/ice screening coupled to stellar and geothermal history.
 5. ROWS interior-structure validation when an iron composition is supplied.
 6. Automatic selection of all rising/falling stellar-flux crossing epochs.
-7. ExoPlaSim 3-D climate at selected epochs; AGNI+SOCRATES is an optional
-   radiative-convective cross-check.
+7. ExoPlaSim 3-D climate at distinct rising/falling flux-crossing epochs;
+   nearby duplicate crossings are suppressed by a physical time tolerance.
+   AGNI+SOCRATES is an optional radiative-convective cross-check. ExoPlaSim's
+   explicit radiative absorbers are CO2 and H2O; its Rayleigh treatment assumes
+   a broadly Earth-like bulk gas mixture.
 8. Provenance captures the exact commits actually used.
 
 Cheap analytic screens exist for gravity, escape velocity, water pressure,
@@ -49,7 +52,7 @@ Use WSL2/Ubuntu for the scientific stack.
 One-time system dependencies:
 
 ```powershell
-wsl bash scripts/bootstrap_wsl.sh
+.\scripts\bootstrap_wsl.ps1
 ```
 
 Then from PowerShell:
