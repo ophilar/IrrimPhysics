@@ -8,6 +8,7 @@ from pathlib import Path
 from irrimphysics.agni import write_selected_agni_configs
 from irrimphysics.climate import load_epochs, run_selected_exoplasim_epochs
 from irrimphysics.config import load_scenario, resolve_repo_path
+from irrimphysics.engines.rows import run_rows
 from irrimphysics.pipeline import run_forward
 from irrimphysics.plotting import plot_forward_outputs
 from irrimphysics.validation import failed, validate_environment, validate_physics
@@ -20,6 +21,10 @@ def main() -> None:
     val = sub.add_parser("validate", help="Validate scenario and local environment")
     val.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     val.add_argument("--environment", action="store_true")
+
+    rows = sub.add_parser("rows", help="Evaluate a composition with ROWS")
+    rows.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    rows.add_argument("--iron-wt-percent", type=float, required=True)
 
     fwd = sub.add_parser("forward", help="Run physical forward pipeline")
     fwd.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
@@ -47,6 +52,16 @@ def main() -> None:
         print(json.dumps([asdict(x) for x in checks], indent=2))
         if failed(checks):
             raise SystemExit(2)
+        return
+
+    if args.command == "rows":
+        result = run_rows(
+            root / "vendor" / "rows",
+            mass_earth=cfg.planet.mass_earth,
+            total_iron_weight_fraction_percent=args.iron_wt_percent,
+            water_mass_fraction=cfg.planet.water_mass_fraction,
+        )
+        print(json.dumps(asdict(result), indent=2))
         return
 
     if args.command == "forward":
