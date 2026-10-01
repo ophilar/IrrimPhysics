@@ -36,7 +36,7 @@ def load_interior_history(path: str | Path) -> list[InteriorState]:
             age_yr=float(row[0]) * 1e9,
             mantle_temperature_k=float(row[1]),
             core_temperature_k=float(row[2]),
-            radiogenic_power_w=float(row[3]),
+            radiogenic_power_w=float(row[3]) * 1e12,
             surface_heat_flux_w_m2=float(row[4]),
         )
         for row in arr
