@@ -67,7 +67,11 @@ def run_forward(
     coupled = couple_stellar_interior(cfg, stellar, interior)
     write_csv(out / "coupled_history.csv", coupled)
 
-    epochs = select_physical_epochs(stellar, cfg.climate.epoch_flux_targets_earth)
+    epochs = select_physical_epochs(
+        stellar,
+        cfg.climate.epoch_flux_targets_earth,
+        deduplication_years=cfg.climate.epoch_deduplication_years,
+    )
     write_json(out / "epochs.json", epochs)
 
     pm = planet_metrics(cfg)
