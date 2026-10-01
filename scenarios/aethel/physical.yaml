@@ -46,6 +46,7 @@ moon:
 climate:
   preferred_engine: exoplasim
   epoch_flux_targets_earth: [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+  epoch_deduplication_years: 1000000.0
   exoplasim:
     resolution: T21
     layers: 10
