@@ -6,3 +6,7 @@
 	path = vendor/spiroid
 	url = https://github.com/DynaClim/spiroid.git
 	branch = main
+[submodule "vendor/exoplasim"]
+	path = vendor/exoplasim
+	url = https://github.com/alphaparrot/ExoPlaSim.git
+	branch = master
