@@ -41,6 +41,13 @@ def load_mesa_history(
         raise RuntimeError(f"No usable MESA rows in {track}")
 
     m0 = raw[0]["mass"]
+    if abs(m0 - cfg.star.initial_mass_solar) > 0.01:
+        raise ValueError(
+            "Selected stellar track does not match star.initial_mass_solar: "
+            f"track starts at {m0:.6g} M_sun, scenario requests "
+            f"{cfg.star.initial_mass_solar:.6g} M_sun"
+        )
+
     result: list[StellarState] = []
     for row in raw:
         # Slow isotropic mass loss: a M_star = constant.
