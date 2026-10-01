@@ -2,20 +2,30 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import asdict
 from pathlib import Path
 
 from irrimphysics.climate import load_epochs, run_selected_exoplasim_epochs
 from irrimphysics.config import load_scenario, resolve_repo_path
 from irrimphysics.pipeline import run_forward
+from irrimphysics.plotting import plot_forward_outputs
+from irrimphysics.validation import failed, validate_environment, validate_physics
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="irrimphysics")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    val = sub.add_parser("validate", help="Validate scenario and local environment")
+    val.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    val.add_argument("--environment", action="store_true")
+
     fwd = sub.add_parser("forward", help="Run physical forward pipeline")
     fwd.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     fwd.add_argument("--no-vplanet", action="store_true")
+
+    plot = sub.add_parser("plot", help="Plot forward physical outputs")
+    plot.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
 
     climate = sub.add_parser("climate", help="Run selected climate epochs")
     climate.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
@@ -23,6 +33,17 @@ def main() -> None:
 
     args = parser.parse_args()
     root = Path.cwd()
+    cfg = load_scenario(resolve_repo_path(args.scenario, root))
+    out = resolve_repo_path(cfg.execution.output_root, root)
+
+    if args.command == "validate":
+        checks = validate_physics(cfg)
+        if args.environment:
+            checks += validate_environment(cfg, root)
+        print(json.dumps([asdict(x) for x in checks], indent=2))
+        if failed(checks):
+            raise SystemExit(2)
+        return
 
     if args.command == "forward":
         result = run_forward(
@@ -31,8 +52,11 @@ def main() -> None:
         print(json.dumps(result, indent=2))
         return
 
-    cfg = load_scenario(resolve_repo_path(args.scenario, root))
-    out = resolve_repo_path(cfg.execution.output_root, root)
+    if args.command == "plot":
+        paths = plot_forward_outputs(out)
+        print(json.dumps([str(x) for x in paths], indent=2))
+        return
+
     epochs = load_epochs(out / "epochs.json")
     result = run_selected_exoplasim_epochs(cfg, epochs, out / "exoplasim")
     print(json.dumps(result, indent=2))
