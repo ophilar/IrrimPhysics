@@ -2,12 +2,6 @@ name: Aethel AGNI climate
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "scripts/generate_aethel_agni.py"
-      - "scripts/summarize_aethel_agni.py"
-      - "scenarios/aethel/vplanet/interior/**"
-      - ".github/workflows/aethel-agni.yml"
 
 jobs:
   climate:
