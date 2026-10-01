@@ -18,7 +18,7 @@ def engine_provenance(repo_root: str | Path) -> dict[str, str | None]:
     result: dict[str, str | None] = {
         "irrimphysics_commit": _git(["rev-parse", "HEAD"], root),
     }
-    for name in ["vplanet", "spiroid", "exoplasim", "agni", "socrates"]:
+    for name in ["vplanet", "spiroid", "exoplasim", "agni", "socrates", "rows"]:
         p = root / "vendor" / name
         result[f"{name}_commit"] = _git(["rev-parse", "HEAD"], p) if p.exists() else None
     return result
