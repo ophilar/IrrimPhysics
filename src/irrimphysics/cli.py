@@ -9,6 +9,8 @@ from irrimphysics.agni import write_selected_agni_configs
 from irrimphysics.climate import load_epochs, run_selected_exoplasim_epochs
 from irrimphysics.config import load_scenario, resolve_repo_path
 from irrimphysics.engines.rows import fit_iron_fraction_for_radius, run_rows
+from irrimphysics.fit.evaluators import screening_metrics
+from irrimphysics.fit.scenario import load_search_problem, search_scenario
 from irrimphysics.pipeline import run_forward
 from irrimphysics.plotting import plot_forward_outputs
 from irrimphysics.validation import failed, validate_environment, validate_physics
@@ -17,6 +19,10 @@ from irrimphysics.validation import failed, validate_environment, validate_physi
 def main() -> None:
     parser = argparse.ArgumentParser(prog="irrimphysics")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    fit_screen = sub.add_parser("fit-screening", help="Fit scenario against cheap physical screens")
+    fit_screen.add_argument("--problem", default="problems/aethel.yaml")
+    fit_screen.add_argument("--maxiter", type=int, default=200)
 
     val = sub.add_parser("validate", help="Validate scenario and local environment")
     val.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
@@ -47,6 +53,22 @@ def main() -> None:
 
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "fit-screening":
+        problem = load_search_problem(resolve_repo_path(args.problem, root))
+        result = search_scenario(
+            problem,
+            screening_metrics,
+            maxiter=args.maxiter,
+        )
+        print(json.dumps({
+            "scenario": result.scenario.model_dump(),
+            "metrics": dict(result.metrics),
+            "objective": result.objective,
+            "violations": dict(result.violations),
+            "success": result.success,
+        }, indent=2))
+        return
+
     cfg = load_scenario(resolve_repo_path(args.scenario, root))
     out = resolve_repo_path(cfg.execution.output_root, root)
 
