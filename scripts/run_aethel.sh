@@ -32,6 +32,10 @@ python -m pip install --upgrade ./vendor/vplanet
 
 python -m pytest -q
 python -m irrimphysics validate --scenario scenarios/aethel/physical.yaml --environment
+mkdir -p outputs/aethel
+python -m irrimphysics rows-fit-radius \
+  --scenario scenarios/aethel/physical.yaml \
+  --output outputs/aethel/rows_radius_fit.json
 python -m irrimphysics forward --scenario scenarios/aethel/physical.yaml
 python -m irrimphysics plot --scenario scenarios/aethel/physical.yaml
 
