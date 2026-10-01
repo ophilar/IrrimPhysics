@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 import json
+
+REPO_ROOT = Path.cwd().resolve()
 import numpy as np
 import exoplasim as exo
 
@@ -65,7 +67,7 @@ try:
 except Exception:
     import traceback
     traceback.print_exc()
-    crash_root = Path("outputs/aethel/exoplasim")
+    crash_root = REPO_ROOT / "outputs/aethel/exoplasim"
     for p in sorted(crash_root.rglob("*")):
         if p.is_file() and p.stat().st_size < 200_000:
             print(f"\n===== {p} =====")
