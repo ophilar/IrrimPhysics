@@ -44,6 +44,7 @@ class AtmosphereConfig(BaseModel):
 
 class InteriorConfig(BaseModel):
     radionuclide_abundance_earth_per_rock_mass: float = Field(default=1.0, ge=0)
+    total_iron_weight_fraction_percent: float | None = Field(default=None, gt=0, lt=100)
     initial_mantle_temperature_k: float = Field(gt=0)
     initial_core_temperature_k: float = Field(gt=0)
     mantle_viscosity_activation: float = Field(gt=0)
