@@ -20,7 +20,7 @@ def write_vplanet_interior_case(
     )
 
     (directory / "sun.in").write_text(
-        """sName sun
+        f"""sName sun
 dMass {cfg.star.initial_mass_solar}
 dSemi 0
 dEcc 0
