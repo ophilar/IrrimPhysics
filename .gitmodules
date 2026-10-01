@@ -1,6 +1,8 @@
 [submodule "vendor/vplanet"]
 	path = vendor/vplanet
 	url = https://github.com/VirtualPlanetaryLaboratory/vplanet.git
+	branch = main
 [submodule "vendor/spiroid"]
 	path = vendor/spiroid
 	url = https://github.com/DynaClim/spiroid.git
+	branch = main
