@@ -5,6 +5,7 @@ import os
 import sys
 from contextlib import contextmanager
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +33,7 @@ def _cwd(path: Path):
         os.chdir(old)
 
 
+@lru_cache(maxsize=4)
 def _load_callable(rows_root: Path):
     notebook = rows_root / "Interior_Structure.ipynb"
     obj = json.loads(notebook.read_text(encoding="utf-8"))
