@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+from scipy.optimize import minimize_scalar
 
 
 @dataclass(frozen=True)
@@ -112,4 +113,54 @@ def run_rows(
         surface_gravity_m_s2=float(np.asarray(gravity)[-1]),
         central_pressure_gpa=float(np.asarray(pressure)[0] / 1e9),
         has_high_pressure_ice=high_pressure_ice,
+    )
+
+
+@dataclass(frozen=True)
+class RowsRadiusFit:
+    total_iron_weight_fraction_percent: float
+    target_radius_earth: float
+    model_radius_earth: float
+    absolute_radius_error_earth: float
+    result: RowsResult
+
+
+def fit_iron_fraction_for_radius(
+    rows_root: str | Path,
+    *,
+    mass_earth: float,
+    target_radius_earth: float,
+    water_mass_fraction: float,
+    iron_bounds_percent: tuple[float, float] = (5.0, 70.0),
+) -> RowsRadiusFit:
+    cache: dict[float, RowsResult] = {}
+
+    def evaluate(iron: float) -> RowsResult:
+        key = round(float(iron), 10)
+        if key not in cache:
+            cache[key] = run_rows(
+                rows_root,
+                mass_earth=mass_earth,
+                total_iron_weight_fraction_percent=float(iron),
+                water_mass_fraction=water_mass_fraction,
+            )
+        return cache[key]
+
+    def objective(iron: float) -> float:
+        r = evaluate(iron).radius_earth
+        return (r - target_radius_earth) ** 2
+
+    opt = minimize_scalar(
+        objective,
+        bounds=iron_bounds_percent,
+        method="bounded",
+        options={"xatol": 1e-3},
+    )
+    result = evaluate(float(opt.x))
+    return RowsRadiusFit(
+        total_iron_weight_fraction_percent=float(opt.x),
+        target_radius_earth=target_radius_earth,
+        model_radius_earth=result.radius_earth,
+        absolute_radius_error_earth=abs(result.radius_earth - target_radius_earth),
+        result=result,
     )
