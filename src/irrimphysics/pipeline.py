@@ -17,7 +17,7 @@ from irrimphysics.physics.escape import atmosphere_jeans_screens
 from irrimphysics.physics.moon import moon_stability_screen
 from irrimphysics.physics.planet import planet_metrics, rocky_radius_fractional_residual
 from irrimphysics.physics.stellar import load_mesa_history
-from irrimphysics.provenance import engine_provenance
+from irrimphysics.provenance import engine_provenance, executable_provenance
 
 
 def _run(command: list[str], cwd: Path) -> None:
@@ -56,11 +56,13 @@ def run_forward(
     vpl_in = write_vplanet_interior_case(
         cfg, work, stop_time_years=stellar[-1].age_yr
     )
+    vplanet_artifact = None
     if run_vplanet:
         executable = shutil.which("vplanet")
         if not executable:
             raise RuntimeError("vplanet executable not found; bootstrap engines first")
-        _run([executable, vpl_in.name], work)
+        vplanet_artifact = executable_provenance(Path(executable))
+        _run([vplanet_artifact["path"], vpl_in.name], work)
 
     forward = find_forward_file(work, cfg.name)
     interior = load_interior_history(forward)
@@ -112,7 +114,11 @@ def run_forward(
             ),
         },
         "epochs_file": str(out / "epochs.json"),
-        "provenance": engine_provenance(root),
+        "provenance": {
+            **engine_provenance(root),
+            "vplanet_executable_path": vplanet_artifact["path"] if vplanet_artifact else None,
+            "vplanet_executable_sha256": vplanet_artifact["sha256"] if vplanet_artifact else None,
+        },
         "limitations": [
             "Rocky mass-radius relation is a screening relation, not a layered interior solver.",
             "Ice shell is conductive; convection and detailed H2O phase boundaries are not yet solved.",
