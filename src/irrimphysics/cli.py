@@ -64,8 +64,22 @@ def main() -> None:
     climate.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     climate.add_argument("--engine", choices=["exoplasim"], default="exoplasim")
 
+    reference = sub.add_parser("proteus-reference", help="Run upstream CHILI Earth qualification")
+    reference.add_argument("--checkout", type=Path, required=True)
+    reference.add_argument("--executable", type=Path, required=True)
+    reference.add_argument("--output", type=Path, required=True)
+    reference.add_argument("--offline", action="store_true")
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "proteus-reference":
+        from irrimphysics.engines.proteus import run_earth_reference
+
+        result = run_earth_reference(
+            args.checkout, args.executable, args.output, offline=args.offline
+        )
+        print(json.dumps(result, indent=2))
+        return
     if args.command == "fit-screening":
         problem = load_search_problem(resolve_repo_path(args.problem, root))
         result = search_scenario(

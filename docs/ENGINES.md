@@ -100,3 +100,39 @@ self-consistent depth-dependent thermal/phase profile. Out-of-domain results
 are errors; existing analytic screening remains explicitly separate.
 
 Qualification: `python -m pytest tests/test_seafreeze.py -rs`.
+
+### PROTEUS qualification
+
+Use the existing upstream installation rather than duplicating its dependency
+stack. Follow https://proteus-framework.org/PROTEUS/How-to/installation.html
+in WSL; PROTEUS and its external solvers have their own environment requirements.
+The formal CHILI Earth case at `input/chili/intercomp/earth.toml` uses IW+4;
+the current upstream Earth tutorial instead uses IW+2. Do not conflate them.
+
+From IrrimPhysics, with the PROTEUS environment requirements (including
+FWL_DATA and RAD_DIR) satisfied, run:
+
+```bash
+python -m irrimphysics proteus-reference --checkout /path/to/PROTEUS \\
+  --executable /path/to/proteus/bin/proteus --output outputs/proteus/chili-earth-01
+```
+
+Use a new output directory per attempt; `--offline` is only for already
+downloaded data. The launcher preserves the upstream input, fingerprints it,
+records the PROTEUS revision and executable, redirects outputs using
+PROTEUS_OUTPUT_PATH, checks time progression and basic physical bounds, and
+requires the native solidification termination status and configured melt limit.
+
+This qualifies execution and a termination condition only. Scientific
+acceptance additionally requires comparison against the CHILI reference
+curves, element/energy balance, convergence, and dependency provenance.
+Aethel remains on its existing MESA-driven pipeline; MORS and fixed stellar
+dummy forcing do not replace its time-varying post-main-sequence history.
+A supported external stellar track/irradiation interface plus a defensible
+XUV history must be established before using PROTEUS for that phase.
+
+References:
+https://proteus-framework.org/PROTEUS/Tutorials/chili_intercomparison.html
+https://proteus-framework.org/PROTEUS/Reference/output.html
+https://proteus-framework.org/PROTEUS/How-to/usage_running.html
+https://github.com/FormingWorlds/PROTEUS/blob/main/input/chili/intercomp/earth.toml
