@@ -115,6 +115,11 @@ def main() -> None:
     escape_ref.add_argument("--checkout", type=Path, required=True)
     escape_ref.add_argument("--output", type=Path, required=True)
 
+    wind = sub.add_parser("wind-erosion", help="Screen stellar wind entrainment along the MESA history")
+    wind.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    wind.add_argument("--efficiencies", type=float, nargs="+", required=True)
+    wind.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "escape-reference":
@@ -238,6 +243,23 @@ def main() -> None:
             args.scenario, repo_root=root, run_vplanet=not args.no_vplanet
         )
         print(json.dumps(result, indent=2))
+        return
+
+    if args.command == "wind-erosion":
+        from irrimphysics.physics.escape import wind_erosion_screen
+        from irrimphysics.physics.stellar import load_mesa_history
+        from irrimphysics.provenance import file_provenance
+
+        result = wind_erosion_screen(cfg, load_mesa_history(cfg, root),
+                                     entrainment_efficiencies=args.efficiencies)
+        result["inputs"] = {
+            "scenario": file_provenance(resolve_repo_path(args.scenario, root)),
+            "mesa_track": file_provenance(resolve_repo_path(cfg.star.mesa_track, root)),
+        }
+        write_json(args.output, result)
+        print(json.dumps({"output": str(args.output), "cases": [
+            {k: v for k, v in case.items() if k != "history"} for case in result["cases"]
+        ]}, indent=2))
         return
 
     if args.command == "photochem-epoch":

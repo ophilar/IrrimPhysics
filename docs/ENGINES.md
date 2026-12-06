@@ -402,3 +402,40 @@ history or use it as a bulk nitrogen/oxygen atmosphere-retention model.
 Aethel requires an epoch-resolved XUV luminosity/spectrum, atmospheric
 composition and upper-atmosphere structure; nonthermal escape and
 stellar-wind forcing remain distinct physical processes.
+
+### Post-main-sequence stellar wind screening
+
+Ramirez & Kaltenegger (2016), equation 4
+(https://doi.org/10.3847/0004-637X/823/1/6), approximate atmospheric
+entrainment as alpha/2 * (R/a)^2 times stellar mass lost.
+Integrate this published relation exactly under the existing adiabatic
+orbit a*M_star = constant. The closed form eliminates sensitivity to
+duplicate timestamps and derivative noise. The initial pressure is
+interpreted as a screening candidate at the first selected track age,
+not a canonical initial atmospheric condition. The published sensitivity
+values 0.03, 0.2 and 0.3 are illustrative, not measured efficiencies.
+
+```bash
+python -m irrimphysics wind-erosion --efficiencies 0.03 0.2 0.3 \
+  --output outputs/aethel/wind-erosion.json
+```
+
+Independent arithmetic on the actual MESA track (blob
+77323a67ba86fd3cc3d6252ca38913ba87e06009) from 1.16259 Myr to
+11.82107 Gyr, with Aethel's 0.22 Earth masses, 0.665 Earth radii,
+6 AU initial orbit and 3 bar initial pressure, yields:
+
+| Entrainment efficiency | Atmosphere lost | Final pressure |
+| --- | --- | --- |
+| 0.03 | 1.3551% | 2.95935 bar |
+| 0.2 | 9.0337% | 2.72899 bar |
+| 0.3 | 13.5506% | 2.59348 bar |
+
+This is a wind-only sensitivity calculation, with no replenishment and
+fixed planet mass/radius; it does not establish atmospheric survival.
+Observations of cool giants show a transition between coronal activity
+and strong chromospheric winds, so ordinary main-sequence XUV decay
+laws must not be extrapolated without evidence:
+https://doi.org/10.3847/0004-637X/829/2/74 and
+https://doi.org/10.1093/mnras/sty1942. The XUV history remains an
+independent required input.
