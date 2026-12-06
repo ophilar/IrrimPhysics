@@ -467,3 +467,36 @@ rather than a nitrogen/oxygen hydrodynamic escape prediction; do not sum
 it with wind losses or infer remaining surface pressure.
 See https://doi.org/10.1029/2019JA027639 for the limitations of
 energy-limited escape on terrestrial atmospheres.
+
+### Composition-dependent atmospheric escape
+
+Current ZEPHYRUS upstream f9599f43a8ab7660701a680408d8146df93dc405
+provides a native dispatch API with hydrostatic (Jeans/diffusion),
+energy-, recombination- and photon-limited hydrodynamic escape,
+boil-off and Roche overflow. Its tests/test_dispatcher.py includes
+N2/O2 compositions. This supports testing a heavy atmosphere,
+not a certification for Aethel.
+
+```bash
+python -m irrimphysics escape-dispatch --age-yr <stellar-age> \
+  --profile /path/to/profile.csv --xuv /path/to/xuv.csv \
+  --settings /path/to/dispatch.json --profile-source "<physical source>" \
+  --xuv-source "<radiation model and band>" \
+  --equilibrium-temperature-k <K> --interior-flux-w-m2 <W/m2> \
+  --opacity-m2-kg <m2/kg> --output outputs/aethel/escape-epoch.json
+```
+
+The profile CSV must contain pressure_pa, radius_m, temperature_k,
+kzz_m2_s and vmr_<formula> for every gas. It must start at the
+scenario's radius and surface pressure, have at least three ordered
+levels, and provide complete gas compositions. Native molecular masses
+are used, with no arbitrary trace-gas normalization. A Photochem summary
+with only selected gases is insufficient. The XUV history uses the
+existing xuv-escape input format and interpolation. Specify
+T_exo_mode, efficiency, base_method, base_out_of_range and P_photo in the
+native DispatchSettings JSON; T_exo_value is required if prescribed.
+All other native settings are recorded, including upstream defaults.
+The result reports the native regime, elemental loss rates, closure and
+all flags, and retains input fingerprints. Native thermospheric and
+profile assumptions still require qualification; this is a snapshot
+with no atmospheric reservoir evolution, not a replenishment model.

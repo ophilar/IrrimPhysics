@@ -128,6 +128,17 @@ def main() -> None:
     xuv.add_argument("--absorption-radius-ratio", type=float, required=True)
     xuv.add_argument("--output", type=Path, required=True)
 
+    dispatch = sub.add_parser("escape-dispatch", help="Evaluate native composition-dependent escape at one epoch")
+    dispatch.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    dispatch.add_argument("--age-yr", type=float, required=True)
+    for name in ("profile", "xuv", "settings", "output"):
+        dispatch.add_argument("--" + name, type=Path, required=True)
+    dispatch.add_argument("--profile-source", required=True)
+    dispatch.add_argument("--xuv-source", required=True)
+    dispatch.add_argument("--equilibrium-temperature-k", type=float, required=True)
+    dispatch.add_argument("--interior-flux-w-m2", type=float, required=True)
+    dispatch.add_argument("--opacity-m2-kg", type=float, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "escape-reference":
@@ -250,6 +261,23 @@ def main() -> None:
         result = run_forward(
             args.scenario, repo_root=root, run_vplanet=not args.no_vplanet
         )
+        print(json.dumps(result, indent=2))
+        return
+
+    if args.command == "escape-dispatch":
+        from irrimphysics.engines.escape_dispatch import dispatch_epoch
+        from irrimphysics.physics.stellar import load_mesa_history
+        from irrimphysics.provenance import file_provenance
+
+        result = dispatch_epoch(
+            cfg, load_mesa_history(cfg, root), age_yr=args.age_yr, profile_path=args.profile,
+            xuv_path=args.xuv, settings_path=args.settings, profile_source=args.profile_source,
+            xuv_source=args.xuv_source, equilibrium_temperature_k=args.equilibrium_temperature_k,
+            interior_flux_w_m2=args.interior_flux_w_m2, opacity_m2_kg=args.opacity_m2_kg,
+        )
+        result["mesa_track"] = file_provenance(resolve_repo_path(cfg.star.mesa_track, root))
+        result["scenario_input"] = file_provenance(resolve_repo_path(args.scenario, root))
+        write_json(args.output, result)
         print(json.dumps(result, indent=2))
         return
 
