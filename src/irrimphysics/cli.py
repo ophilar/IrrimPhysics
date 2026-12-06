@@ -139,8 +139,21 @@ def main() -> None:
     dispatch.add_argument("--interior-flux-w-m2", type=float, required=True)
     dispatch.add_argument("--opacity-m2-kg", type=float, required=True)
 
+    reservoir = sub.add_parser("reservoir-evolution", help="Integrate explicit elemental transfer histories")
+    reservoir.add_argument("--problem", type=Path, required=True)
+    reservoir.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "reservoir-evolution":
+        from irrimphysics.physics.reservoirs import evolve_reservoirs
+        from irrimphysics.provenance import file_provenance
+
+        result = evolve_reservoirs(json.loads(args.problem.read_text(encoding="utf-8")))
+        result["input"] = file_provenance(args.problem)
+        write_json(args.output, result)
+        print(json.dumps({"output": str(args.output), "final": result["history"][-1]}, indent=2))
+        return
     if args.command == "escape-reference":
         from irrimphysics.engines.escape_reference import run_escape_reference
 

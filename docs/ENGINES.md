@@ -500,3 +500,28 @@ The result reports the native regime, elemental loss rates, closure and
 all flags, and retains input fingerprints. Native thermospheric and
 profile assumptions still require qualification; this is a snapshot
 with no atmospheric reservoir evolution, not a replenishment model.
+
+### Elemental reservoir evolution
+
+`python -m irrimphysics reservoir-evolution --problem <transfer-history.json> --output <ledger.json>`
+
+The input has initial_age_yr, initial_kg (reservoir -> element -> mass in kg),
+and intervals (each with end_age_yr and transfers). Every reservoir explicitly
+includes each tracked element; atmosphere and absorbing space are required.
+Additional reservoirs such as ocean, mantle, crust or biosphere are supplied
+by the physical candidate. Each transfer has from, to, element, rate_kg_s
+and source (a description of the physical calculation or evidence).
+Rates are simultaneous and constant within each interval; interval
+ends must be strictly increasing. Each transfer debits and credits the
+same elemental mass. Negative inventories are errors, not clipped.
+Numerical closure includes escaped material in space. An empty transfer
+list explicitly describes an interval with no exchanges.
+
+Populate rates using qualified escape-dispatch snapshots, a qualified
+outgassing model such as CALLIOPE within PROTEUS, and chemistry/ocean
+exchange calculations. A single snapshot does not establish a history.
+Do not double count volatile loss or treat prescribed fluxes as an
+independent simulation. Chemical reactions redistribute molecules, not
+elements. Molecular composition and pressure require a separate
+qualified atmospheric model. This generic ledger is an accounting
+interface, not a new outgassing, biogeochemical or escape solver.
