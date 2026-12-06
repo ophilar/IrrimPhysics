@@ -27,7 +27,7 @@ if [[ ! -d .venv ]]; then
 fi
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -e '.[visualization,rebound,dev]'
+python -m pip install --upgrade -e '.[visualization,rebound,water,dev]'
 python -m pip install --upgrade ./vendor/vplanet
 
 python -m pytest -q

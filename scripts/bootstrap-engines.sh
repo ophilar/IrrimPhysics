@@ -5,7 +5,7 @@ git submodule sync --recursive
 git submodule update --init --remote --recursive
 
 python3 -m pip install --upgrade pip
-python3 -m pip install -e '.[visualization,rebound]'
+python3 -m pip install --upgrade -e '.[visualization,rebound,water]'
 python3 -m pip install --upgrade ./vendor/vplanet
 
 echo "Installed IrrimPhysics and latest VPLanet."

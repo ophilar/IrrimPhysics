@@ -18,8 +18,22 @@ REBOUND/REBOUNDx are current compatible Python dependencies for orbital verifica
 when needed.
 
 `git submodule update --init --remote --recursive` refreshes the tracked engines.
-Every run records the exact engine commits used, so results remain attributable even
-though the preferred policy is "latest".
+Python bootstrap and Aethel execution upgrade direct Python dependencies,
+including REBOUND/REBOUNDx and SeaFreeze, to the latest resolver-compatible
+releases rather than retaining already-installed versions.
+Record the exact revisions and installed versions for scientific runs.
+
+For the independently installed PROTEUS stack, fast-forward its existing
+upstream checkout, then follow the current upstream
+[update procedure](https://proteus-framework.org/PROTEUS/How-to/installation.html)
+(`proteus update-all`) and respect its native module compatibility constraints.
+AMUSE and Hermite must be refreshed together using their current upstream
+installation instructions, not by mixing incompatible solver versions.
+
+Refresh the existing CHILI checkout with a fast-forward update before a current
+comparison. Published submissions are historical observations even at the newest
+repository revision. A comparison to the latest running model requires a fresh
+simulation; never relabel historical results as current-engine outputs.
 
 ## MESA
 
