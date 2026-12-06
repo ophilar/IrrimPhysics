@@ -439,3 +439,31 @@ laws must not be extrapolated without evidence:
 https://doi.org/10.3847/0004-637X/829/2/74 and
 https://doi.org/10.1093/mnras/sty1942. The XUV history remains an
 independent required input.
+
+### XUV-driven atmospheric escape sensitivity
+
+Reuse ZEPHYRUS's native EL_escape API, current upstream main
+f9599f43a8ab7660701a680408d8146df93dc405 (2026-11-14).
+Install/update the current compatible fwl-zephyrus package in the existing
+Python >=3.12 environment, following https://proteus-framework.org/ZEPHYRUS/.
+Supply a CSV of stellar XUV luminosity (W) against stellar age (yr), with
+header age_yr,luminosity_xuv_w, and an explicit source description. Use a
+physically supported interval within the MESA track. No radiation history
+is inferred from bolometric luminosity.
+
+```bash
+python -m irrimphysics xuv-escape --history /path/to/xuv.csv \
+  --source "<radiation model and spectral band>" --efficiencies <values> \
+  --absorption-radius-ratio <value> --output outputs/aethel/xuv.json
+```
+
+Uses native energy-limited scaling=2 with tidal correction. Merges the
+two age grids, computes incident XUV from the supplied luminosity and
+the MESA orbit, and integrates potential loss with a trapezoidal rule.
+Report convergence under refined source sampling before relying on the
+integral. The existing hydrostatic atmosphere inventory estimate is
+shared with the wind screen. This is a conditional sensitivity calculation
+rather than a nitrogen/oxygen hydrodynamic escape prediction; do not sum
+it with wind losses or infer remaining surface pressure.
+See https://doi.org/10.1029/2019JA027639 for the limitations of
+energy-limited escape on terrestrial atmospheres.

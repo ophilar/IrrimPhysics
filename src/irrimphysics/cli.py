@@ -120,6 +120,14 @@ def main() -> None:
     wind.add_argument("--efficiencies", type=float, nargs="+", required=True)
     wind.add_argument("--output", type=Path, required=True)
 
+    xuv = sub.add_parser("xuv-escape", help="Evaluate conditional native ZEPHYRUS escape")
+    xuv.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    xuv.add_argument("--history", type=Path, required=True)
+    xuv.add_argument("--source", required=True)
+    xuv.add_argument("--efficiencies", type=float, nargs="+", required=True)
+    xuv.add_argument("--absorption-radius-ratio", type=float, required=True)
+    xuv.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "escape-reference":
@@ -243,6 +251,22 @@ def main() -> None:
             args.scenario, repo_root=root, run_vplanet=not args.no_vplanet
         )
         print(json.dumps(result, indent=2))
+        return
+
+    if args.command == "xuv-escape":
+        from irrimphysics.engines.xuv_escape import xuv_escape_screen
+        from irrimphysics.physics.stellar import load_mesa_history
+        from irrimphysics.provenance import file_provenance
+
+        result = xuv_escape_screen(cfg, load_mesa_history(cfg, root), history=args.history,
+                                   source=args.source, efficiencies=args.efficiencies,
+                                   absorption_radius_ratio=args.absorption_radius_ratio)
+        result["scenario"] = file_provenance(resolve_repo_path(args.scenario, root))
+        result["mesa_track"] = file_provenance(resolve_repo_path(cfg.star.mesa_track, root))
+        write_json(args.output, result)
+        print(json.dumps({"output": str(args.output), "cases": [
+            {k: v for k, v in case.items() if not isinstance(v, list)} for case in result["cases"]
+        ]}, indent=2))
         return
 
     if args.command == "wind-erosion":

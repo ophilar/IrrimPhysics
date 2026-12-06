@@ -45,6 +45,12 @@ def atmosphere_jeans_screens(
     ]
 
 
+def atmosphere_mass_screen(cfg: ScenarioConfig) -> float:
+    """Thin hydrostatic atmosphere inventory at fixed surface gravity."""
+    radius = cfg.planet.radius_earth * R_EARTH
+    return 4 * pi * radius**2 * cfg.atmosphere.surface_pressure_bar * 1e5 / planet_metrics(cfg).gravity_m_s2
+
+
 def wind_erosion_screen(cfg: ScenarioConfig, stellar: Sequence[StellarState],
                         *, entrainment_efficiencies: Sequence[float]) -> dict:
     """Integrate Ramirez & Kaltenegger (2016), Eq. 4, on the adiabatic orbit.
@@ -74,8 +80,7 @@ def wind_erosion_screen(cfg: ScenarioConfig, stellar: Sequence[StellarState],
         raise ValueError("Wind screen requires the native adiabatic mass-loss orbit")
 
     radius = cfg.planet.radius_earth * R_EARTH
-    gravity = planet_metrics(cfg).gravity_m_s2
-    atmosphere_mass = 4 * pi * radius**2 * cfg.atmosphere.surface_pressure_bar * 1e5 / gravity
+    atmosphere_mass = atmosphere_mass_screen(cfg)
     # m^2 dm integral with dimensionless solar masses and a in AU.
     scale = M_SUN * (radius / (orbit_constant * AU_M))**2 / 6
     m0 = initial.mass_solar
