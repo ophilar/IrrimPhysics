@@ -234,3 +234,20 @@ the diagnostic records the actual boundary, not the scenario's 3-bar
 atmosphere or an evolving climate. It is a static, pure-water EOS check.
 PlanetProfile remains a separate higher-fidelity benchmark until an Aethel
 thermal/composition/MoI candidate is established.
+
+### PlanetProfile thermal-epoch coupling
+
+`python -m irrimphysics planetprofile-epoch --age-yr <age> --interior-history <native-vplanet.forward> [--profile <candidate-profile.txt>]`
+
+Uses the scenario's physical MESA track and the explicitly selected native
+VPLanet interior history, interpolating only within both actual time ranges.
+It computes mass, radius, water inventory, surface pressure, the existing
+frozen-boundary temperature screen, and geothermal heat flux as candidate
+targets. An optional native PlanetProfile output supplies residuals in the
+same units, including calculated total mass and derived surface heat flux.
+Inputs are fingerprinted. This is an inverse-constraint diagnostic for
+quasi-static interior candidates, not an ocean evolution integrator.
+The VPLanet history must correspond to the scenario; composition, salinity,
+moment of inertia and basal-temperature search bounds remain physical
+candidate inputs, not copied Europa defaults. Verify these inputs and run
+the native solvers before claiming physical acceptance.

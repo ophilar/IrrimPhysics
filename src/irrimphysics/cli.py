@@ -80,6 +80,12 @@ def main() -> None:
     pp.add_argument("--python", type=Path, required=True, help="Interpreter in existing PlanetProfile environment")
     pp.add_argument("--output", type=Path, required=True)
 
+    pp_epoch = sub.add_parser("planetprofile-epoch", help="Calculate thermal boundary targets and compare a candidate interior")
+    pp_epoch.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    pp_epoch.add_argument("--interior-history", type=Path, required=True, help="Native VPLanet forward output")
+    pp_epoch.add_argument("--age-yr", type=float, required=True)
+    pp_epoch.add_argument("--profile", type=Path, help="Optional native PlanetProfile candidate output")
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "planetprofile-reference":
@@ -177,6 +183,54 @@ def main() -> None:
         result = run_forward(
             args.scenario, repo_root=root, run_vplanet=not args.no_vplanet
         )
+        print(json.dumps(result, indent=2))
+        return
+
+    if args.command == "planetprofile-epoch":
+        from irrimphysics.constants import M_EARTH, R_EARTH
+        from irrimphysics.engines.planetprofile import inspect_profile
+        from irrimphysics.engines.planetprofile_epoch import compare_targets, sample_history
+        from irrimphysics.engines.vplanet_output import load_interior_history
+        from irrimphysics.physics.ocean import frozen_boundary_temperature_k
+        from irrimphysics.physics.stellar import load_mesa_history
+        from irrimphysics.provenance import file_provenance
+
+        stellar = load_mesa_history(cfg, root)
+        interior = load_interior_history(args.interior_history)
+        age = args.age_yr
+        flux = sample_history([s.age_yr for s in stellar], [s.irradiance_earth for s in stellar], age)
+        heat = sample_history([s.age_yr for s in interior], [s.surface_heat_flux_w_m2 for s in interior], age)
+        mass = cfg.planet.mass_earth * M_EARTH
+        targets = {
+            "M_kg": mass,
+            "R_m": cfg.planet.radius_earth * R_EARTH,
+            "MH2O_kg": mass * cfg.planet.water_mass_fraction,
+            "Psurf_MPa": cfg.atmosphere.surface_pressure_bar / 10,
+            "Tsurf_K": frozen_boundary_temperature_k(flux, heat, cfg),
+            "qSurf_Wm2": heat,
+        }
+        result = {
+            "scenario": cfg.name,
+            "age_yr": age,
+            "irradiance_earth": flux,
+            "targets": targets,
+            "provenance": {
+                "scenario": file_provenance(resolve_repo_path(args.scenario, root)),
+                "mesa_track": file_provenance(resolve_repo_path(cfg.star.mesa_track, root)),
+                "interior_history": file_provenance(args.interior_history),
+            },
+            "limitations": [
+                "Surface temperature is the existing frozen-boundary radiative screen, not a climate solution.",
+                "VPLanet history must be from the specified physical candidate; a file fingerprint alone cannot verify that association.",
+                "PlanetProfile candidates require explicit composition and thermal assumptions; comparison is not a time-dependent ocean simulation.",
+                "Residuals have no invented acceptance tolerances.",
+            ],
+        }
+        if args.profile:
+            profile = inspect_profile(args.profile)
+            result["candidate"] = profile
+            result["residuals"] = compare_targets(targets, profile["physical_summary"])
+            result["provenance"]["profile"] = file_provenance(args.profile)
         print(json.dumps(result, indent=2))
         return
 

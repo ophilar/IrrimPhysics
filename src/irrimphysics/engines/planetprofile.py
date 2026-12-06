@@ -23,14 +23,16 @@ def inspect_profile(path: Path) -> dict:
         if not stream.readline().strip().startswith("P (MPa)") or not stream.readline().strip():
             raise ValueError("Missing PlanetProfile layer data")
     fields = ("R_m", "M_kg", "Mtot_kg", "Cmeasured", "CuncertaintyLower",
-              "CuncertaintyUpper", "CMR2mean", "zb_km", "D_km", "MH2O_kg", "Mocean_kg")
+              "CuncertaintyUpper", "CMR2mean", "zb_km", "D_km", "MH2O_kg", "Mocean_kg",
+              "Psurf_MPa", "Tsurf_K", "qSurf_Wm2")
     data = {key: float(header[key]) for key in fields}
     if not all(math.isfinite(v) for v in data.values()):
         raise ValueError("Nonfinite PlanetProfile summary")
     if (min(data[k] for k in ("R_m", "M_kg", "Mtot_kg", "MH2O_kg", "Mocean_kg", "zb_km", "D_km")) <= 0
             or data["zb_km"] + data["D_km"] >= data["R_m"] / 1000
             or min(data["CuncertaintyLower"], data["CuncertaintyUpper"]) < 0
-            or not 0 < data["CMR2mean"] < 1):
+            or not 0 < data["CMR2mean"] < 1
+            or data["Psurf_MPa"] < 0 or data["Tsurf_K"] <= 0):
         raise ValueError("Invalid ocean-world profile summary")
     return {"label": label, "engine_version": header["PlanetProfile version"],
             "physical_summary": data,
