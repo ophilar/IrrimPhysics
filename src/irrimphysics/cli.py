@@ -107,8 +107,17 @@ def main() -> None:
     photo_epoch.add_argument("--spectrum-source", required=True)
     photo_epoch.add_argument("--column-source", required=True)
 
+    coupled = sub.add_parser("photochem-coupled-reference", help="Run upstream coupled climate-chemistry benchmark")
+    coupled.add_argument("--checkout", type=Path, required=True)
+    coupled.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "photochem-coupled-reference":
+        from irrimphysics.engines.photochem_coupled import run_coupled_reference
+
+        print(json.dumps(run_coupled_reference(args.checkout, args.output), indent=2))
+        return
     if args.command == "photochem-reference":
         from irrimphysics.engines.photochem_reference import run_earth_reference
 

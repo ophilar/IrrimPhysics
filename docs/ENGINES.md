@@ -349,3 +349,27 @@ native atmospheric state. This is a one-way chemistry calculation at a
 supplied climate profile. Spectral coverage, boundary chemistry, dry
 composition consistency and independent conservation checks remain
 scientific qualification requirements, as does iterative radiative feedback.
+
+### Native bidirectional climate–chemistry qualification
+
+Photochem upstream main (ba3542cf63fc28f28dc9a0ad3a21d1dd718d9fa7)
+provides CoupledPhotochemistryClimate with a damped fixed-point solver
+and optional Anderson acceleration. Reuse its existing Earth-like
+benchmark instead of reimplementing the physical coupling or its solver.
+
+```bash
+python -m irrimphysics photochem-coupled-reference --checkout /path/to/photochem \
+  --output outputs/photochem/coupled-earth-01
+```
+
+This executes upstream tests/photochem/test_coupled.py --benchmark,
+which compares damping and Anderson using the same starting state
+and requires chemical convergence at every map evaluation. The adapter
+checks both histories against the upstream maximum of 30 iterations and
+1e-3 relative temperature / log10 pressure residual criteria; these
+are numerical convergence controls, not physical uncertainty bounds.
+It records benchmark inputs, solver histories, temperatures, pressures,
+runtime speedup and solution differences. A faster method is not assumed
+to be more accurate. The native engine must run successfully before
+Aethel-specific adaptation; chemistry boundary conditions, Kzz,
+spectral forcing, and geothermal coupling remain explicit prerequisites.
