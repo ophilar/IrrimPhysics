@@ -111,8 +111,17 @@ def main() -> None:
     coupled.add_argument("--checkout", type=Path, required=True)
     coupled.add_argument("--output", type=Path, required=True)
 
+    escape_ref = sub.add_parser("escape-reference", help="Run upstream VPLanet Venus water-loss regression")
+    escape_ref.add_argument("--checkout", type=Path, required=True)
+    escape_ref.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "escape-reference":
+        from irrimphysics.engines.escape_reference import run_escape_reference
+
+        print(json.dumps(run_escape_reference(args.checkout, args.output), indent=2))
+        return
     if args.command == "photochem-coupled-reference":
         from irrimphysics.engines.photochem_coupled import run_coupled_reference
 

@@ -373,3 +373,32 @@ runtime speedup and solution differences. A faster method is not assumed
 to be more accurate. The native engine must run successfully before
 Aethel-specific adaptation; chemistry boundary conditions, Kzz,
 spectral forcing, and geothermal coupling remain explicit prerequisites.
+
+### Atmospheric escape qualification
+
+Reuse VPLanet's native AtmescStellar/VenusWaterLoss regression and its
+original benchmark tolerances, rather than reproduce the solver equations.
+The upstream revision dd55da7e1ff063f0ea7048f91c9d2d97d6ba9a5d starts with
+3 terrestrial oceans and expects 0.915086 terrestrial oceans after 100 Myr
+of modeled evolution (relative tolerance 1e-4). This is an upstream
+numerical reference value, not a newly executed result.
+
+```bash
+python -m irrimphysics escape-reference --checkout vendor/vplanet \
+  --output outputs/escape/venus-01
+```
+
+Use the installed native VPLanet Python package and its test dependencies
+in the existing environment. The command copies only the upstream case
+and test harness into a fresh output directory, retaining source hashes,
+execution logs, JUnit evidence and native histories. All native checks
+must execute successfully.
+
+The Venus test uses the LBexact water loss model, Bolmont XUV absorption
+efficiency, a fixed orbit, a Baraffe stellar model and an instantaneous
+oxygen sink. These are reference assumptions, not Aethel defaults.
+Do not extrapolate its water-loss rates to the post-main-sequence MESA
+history or use it as a bulk nitrogen/oxygen atmosphere-retention model.
+Aethel requires an epoch-resolved XUV luminosity/spectrum, atmospheric
+composition and upper-atmosphere structure; nonthermal escape and
+stellar-wind forcing remain distinct physical processes.
