@@ -43,6 +43,13 @@ def main() -> None:
     fwd.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     fwd.add_argument("--no-vplanet", action="store_true")
 
+    orbit = sub.add_parser("orbit-check", help="Check MESA mass-loss orbit using AMUSE Hermite")
+    orbit.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    orbit.add_argument("--start-age-yr", type=float, required=True)
+    orbit.add_argument("--end-age-yr", type=float, required=True)
+    orbit.add_argument("--steps", type=int, required=True)
+    orbit.add_argument("--initial-true-anomaly-deg", type=float, required=True)
+
     plot = sub.add_parser("plot", help="Plot forward physical outputs")
     plot.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
 
@@ -110,6 +117,20 @@ def main() -> None:
     if args.command == "forward":
         result = run_forward(
             args.scenario, repo_root=root, run_vplanet=not args.no_vplanet
+        )
+        print(json.dumps(result, indent=2))
+        return
+
+    if args.command == "orbit-check":
+        from irrimphysics.engines.amuse_orbit import check_mass_loss_orbit
+        from irrimphysics.physics.stellar import load_mesa_history
+
+        result = check_mass_loss_orbit(
+            cfg, load_mesa_history(cfg, root),
+            start_age_yr=args.start_age_yr,
+            end_age_yr=args.end_age_yr,
+            steps=args.steps,
+            initial_true_anomaly_deg=args.initial_true_anomaly_deg,
         )
         print(json.dumps(result, indent=2))
         return

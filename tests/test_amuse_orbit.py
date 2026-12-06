@@ -1,0 +1,36 @@
+from pathlib import Path
+
+import pytest
+
+from irrimphysics.config import load_scenario
+from irrimphysics.engines.amuse_orbit import check_mass_loss_orbit
+from irrimphysics.physics.stellar import StellarState
+
+
+def test_amuse_orbit_rejects_extrapolation():
+    cfg = load_scenario(Path("scenarios/aethel/physical.yaml"))
+    track = [
+        StellarState(1, 1, 1, 1, 5772, 6, 1/36),
+        StellarState(100, 1, 1, 1, 5772, 6, 1/36),
+    ]
+    with pytest.raises(ValueError, match="in-track"):
+        check_mass_loss_orbit(
+            cfg, track, start_age_yr=0, end_age_yr=20,
+            steps=10, initial_true_anomaly_deg=0,
+        )
+
+
+def test_amuse_constant_mass_preserves_orbital_elements():
+    pytest.importorskip("amuse.community.hermite.interface")
+    cfg = load_scenario(Path("scenarios/aethel/physical.yaml"))
+    track = [
+        StellarState(1, 1, 1, 1, 5772, 6, 1/36),
+        StellarState(100, 1, 1, 1, 5772, 6, 1/36),
+    ]
+    result = check_mass_loss_orbit(
+        cfg, track, start_age_yr=1, end_age_yr=31,
+        steps=60, initial_true_anomaly_deg=30,
+    )
+    assert result["bound"]
+    assert result["semimajor_axis_au"] == pytest.approx(6.0, rel=1e-3)
+    assert result["eccentricity"] == pytest.approx(cfg.planet.eccentricity, abs=1e-3)
