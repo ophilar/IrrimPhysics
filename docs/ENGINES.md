@@ -146,3 +146,27 @@ independently verified whole-planet energy and element closure: the mantle
 ledger includes structure-change effects and the solver residual checks
 equation assembly, not integration accuracy. Missing or nonfinite required
 columns fail qualification; no conservation tolerances have been invented.
+
+### Independent CHILI comparison
+
+Use PROTEUS's own `tools/chili_postproc.py <simulation-directory>` in its
+environment to export the standard scalar history. Use the existing local
+checkout of https://github.com/projectcuisines/chili and record its revision
+with the simulation provenance. The following command compares the exported
+Earth case at explicit model ages:
+
+```bash
+python -m irrimphysics chili-compare --candidate /path/to/evolution-proteus-earth-data.csv \\
+  --chili-checkout /path/to/chili --ages-yr 1000 10000 100000
+```
+
+The six independent published models provide a descriptive envelope for surface
+and potential temperatures, melt fraction by volume, and surface pressure.
+Each model contributes only inside its own time range; duplicate times use the
+last recorded state. The envelope is not a pass/fail conservation tolerance.
+
+The public submissions at revision 9d166325c022875c36a006489669705b1fb7a54f
+show substantial spread. At 10,000 yr the six comparison models span about
+2051–2757 K surface temperature and 0.060–0.794 melt volume fraction; the
+historical PROTEUS submission gives about 3064 K and 1.0, respectively.
+These values are interpolated from submitted histories, not a fresh run.

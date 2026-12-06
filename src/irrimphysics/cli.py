@@ -70,8 +70,18 @@ def main() -> None:
     reference.add_argument("--output", type=Path, required=True)
     reference.add_argument("--offline", action="store_true")
 
+    comparison = sub.add_parser("chili-compare", help="Compare an Earth history with six CHILI models")
+    comparison.add_argument("--candidate", type=Path, required=True)
+    comparison.add_argument("--chili-checkout", type=Path, required=True)
+    comparison.add_argument("--ages-yr", type=float, nargs="+", required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "chili-compare":
+        from irrimphysics.engines.chili import compare_earth
+
+        print(json.dumps(compare_earth(args.candidate, args.chili_checkout, args.ages_yr), indent=2))
+        return
     if args.command == "proteus-reference":
         from irrimphysics.engines.proteus import run_earth_reference
 
