@@ -75,8 +75,17 @@ def main() -> None:
     comparison.add_argument("--chili-checkout", type=Path, required=True)
     comparison.add_argument("--ages-yr", type=float, nargs="+", required=True)
 
+    pp = sub.add_parser("planetprofile-reference", help="Run native PlanetProfile Europa interior benchmark")
+    pp.add_argument("--python", type=Path, required=True, help="Interpreter in existing PlanetProfile environment")
+    pp.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "planetprofile-reference":
+        from irrimphysics.engines.planetprofile import run_europa_reference
+
+        print(json.dumps(run_europa_reference(args.python, args.output), indent=2))
+        return
     if args.command == "chili-compare":
         from irrimphysics.engines.chili import compare_earth
 
