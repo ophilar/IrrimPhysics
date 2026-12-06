@@ -218,3 +218,19 @@ mass residual, and the input moment-of-inertia constraint. The summary
 checks are not independent scientific validation. Aethel-specific
 qualification needs salinity, thermal and compositional constraints,
 including moment of inertia; do not substitute Europa's parameters.
+
+### Native ROWS–SeaFreeze phase cross-check
+
+Run the existing ROWS composition calculation with an explicitly selected iron
+fraction, then cross-check the same native pressure–temperature nodes:
+`python -m irrimphysics rows --iron-wt-percent <candidate> --check-water-phases`.
+
+Use the candidate from the existing radius-fitting workflow or a separately
+specified physical candidate, rather than canonizing an assumed iron value.
+The diagnostic reports agreement, disagreements, out-of-domain nodes and
+phases outside the exact common label set, with coverage and input provenance.
+The current ROWS notebook fixes its surface to 300 K and 1 bar internally;
+the diagnostic records the actual boundary, not the scenario's 3-bar
+atmosphere or an evolving climate. It is a static, pure-water EOS check.
+PlanetProfile remains a separate higher-fidelity benchmark until an Aethel
+thermal/composition/MoI candidate is established.

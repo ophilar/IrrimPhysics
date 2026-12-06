@@ -32,6 +32,7 @@ def main() -> None:
     rows = sub.add_parser("rows", help="Evaluate a composition with ROWS")
     rows.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     rows.add_argument("--iron-wt-percent", type=float, required=True)
+    rows.add_argument("--check-water-phases", action="store_true", help="Cross-check native ROWS water/ice nodes with SeaFreeze")
 
     rows_fit = sub.add_parser("rows-fit-radius", help="Fit iron fraction to the selected mass/radius/water")
     rows_fit.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
@@ -128,6 +129,27 @@ def main() -> None:
         return
 
     if args.command == "rows":
+        if args.check_water_phases:
+            from irrimphysics.engines.rows import evaluate_rows
+            from irrimphysics.engines.seafreeze import compare_rows_water_profile
+            from irrimphysics.provenance import engine_provenance, file_provenance
+
+            result, profile = evaluate_rows(
+                root / "vendor" / "rows",
+                mass_earth=cfg.planet.mass_earth,
+                total_iron_weight_fraction_percent=args.iron_wt_percent,
+                water_mass_fraction=cfg.planet.water_mass_fraction,
+            )
+            print(json.dumps({
+                "rows": asdict(result),
+                "water_phase_comparison": compare_rows_water_profile(profile),
+                "provenance": {
+                    **engine_provenance(root),
+                    "scenario": file_provenance(resolve_repo_path(args.scenario, root)),
+                    "iron_weight_percent": args.iron_wt_percent,
+                },
+            }, indent=2))
+            return
         result = run_rows(
             root / "vendor" / "rows",
             mass_earth=cfg.planet.mass_earth,

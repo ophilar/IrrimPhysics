@@ -64,13 +64,13 @@ def _load_callable(rows_root: Path):
     return namespace["interior_structure"]
 
 
-def run_rows(
+def evaluate_rows(
     rows_root: str | Path,
     *,
     mass_earth: float,
     total_iron_weight_fraction_percent: float,
     water_mass_fraction: float,
-) -> RowsResult:
+) -> tuple[RowsResult, dict[str, np.ndarray]]:
     root = Path(rows_root).resolve()
     function = _load_callable(root)
     with _cwd(root):
@@ -107,7 +107,7 @@ def run_rows(
     material = np.asarray(material)
     # ROWS uses negative material IDs for ice phases and zero for liquid water.
     high_pressure_ice = bool(np.any(material <= -3))
-    return RowsResult(
+    summary = RowsResult(
         radius_earth=float(radius_earth),
         core_radius_earth=float(core_radius_earth),
         rocky_radius_earth=float(rocky_radius_earth),
@@ -116,6 +116,27 @@ def run_rows(
         central_pressure_gpa=float(np.asarray(pressure)[0] / 1e9),
         has_high_pressure_ice=high_pressure_ice,
     )
+    return summary, {
+        "radius_m": np.asarray(radius),
+        "pressure_pa": np.asarray(pressure),
+        "temperature_k": np.asarray(temperature),
+        "material_id": material,
+    }
+
+
+def run_rows(
+    rows_root: str | Path,
+    *,
+    mass_earth: float,
+    total_iron_weight_fraction_percent: float,
+    water_mass_fraction: float,
+) -> RowsResult:
+    summary, _ = evaluate_rows(
+        rows_root, mass_earth=mass_earth,
+        total_iron_weight_fraction_percent=total_iron_weight_fraction_percent,
+        water_mass_fraction=water_mass_fraction,
+    )
+    return summary
 
 
 @dataclass(frozen=True)
