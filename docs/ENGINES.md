@@ -290,3 +290,31 @@ termination does not certify the global optimum. Omitting the budget or
 providing a full-grid budget retains exhaustive evaluation. The optional
 seed is recorded for reproducibility. Native timing and physical validation
 remain separate from algorithmic tests.
+
+### Atmospheric photochemistry
+
+Photochem v0.9.3 (upstream main ba3542cf63fc28f28dc9a0ad3a21d1dd718d9fa7,
+2026-11-13) adds state persistence and native photochemistry–climate
+coupling. Qualify the modern-Earth reference first. Use the current
+installed environment following https://nicholaswogan.github.io/photochem/
+and a clean, refreshed checkout of https://github.com/Nicholaswogan/photochem.
+Source builds currently require gfortran >=14 when using GNU Fortran.
+
+```bash
+python -m irrimphysics photochem-reference --checkout /path/to/photochem \
+  --output outputs/photochem/earth-01
+```
+
+The adapter uses the upstream tutorial's settings and P–T–Kzz column,
+native Zahnle network selection, solar-spectrum generator and steady-state
+solver. It saves a native atmosphere state and the eight key gas profiles,
+with input fingerprints and installed version. The reference is not a
+prediction for Aethel. Its Earth-specific surface fluxes, humidity,
+rainout, diffusion and modern solar spectrum must not be transferred as
+defaults. Aethel needs an epoch-resolved spectral and climate column,
+vertical mixing and defensible chemical boundary conditions. MESA
+bolometric luminosity is not a photochemical spectrum.
+
+VULCAN remains the PROTEUS-integrated alternative (upstream main
+5b51f0ee6385b1933dba7788199547a29a6fe984, 2026-12-05); defer a duplicate
+standalone integration until there is a defined comparison.

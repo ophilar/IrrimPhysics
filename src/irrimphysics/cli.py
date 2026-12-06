@@ -94,8 +94,17 @@ def main() -> None:
     pp_fit.add_argument("--max-evaluations", type=int, help="Cap native solver calls and enable adaptive search when below full grid size")
     pp_fit.add_argument("--seed", type=int, default=0)
 
+    photo = sub.add_parser("photochem-reference", help="Run the native Photochem Modern Earth reference")
+    photo.add_argument("--checkout", type=Path, required=True)
+    photo.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "photochem-reference":
+        from irrimphysics.engines.photochem_reference import run_earth_reference
+
+        print(json.dumps(run_earth_reference(args.checkout, args.output), indent=2))
+        return
     if args.command == "planetprofile-fit":
         from irrimphysics.engines.planetprofile_fit import fit_native_epochs
 
