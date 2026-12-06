@@ -136,3 +136,13 @@ https://proteus-framework.org/PROTEUS/Tutorials/chili_intercomparison.html
 https://proteus-framework.org/PROTEUS/Reference/output.html
 https://proteus-framework.org/PROTEUS/How-to/usage_running.html
 https://github.com/FormingWorlds/PROTEUS/blob/main/input/chili/intercomp/earth.toml
+
+The CHILI summary also reads the documented native energy ledgers
+(`E_residual_cons_frac`, `E_core_residual_frac`, `solver_residual_J`),
+reporting their final signed values and peak absolute values over the complete
+history. It reports H/C inventory retention, cumulative escaped mass and
+desiccation removal separately. These quantities must not be confused with
+independently verified whole-planet energy and element closure: the mantle
+ledger includes structure-change effects and the solver residual checks
+equation assembly, not integration accuracy. Missing or nonfinite required
+columns fail qualification; no conservation tolerances have been invented.
