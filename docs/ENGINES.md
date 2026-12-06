@@ -278,3 +278,15 @@ input fingerprints and the best complete joint candidate. No candidate is
 promoted to the physical SSOT. Unexpected solver exceptions are errors.
 This is a finite quasi-static inverse diagnostic, not a time integrator.
 Native execution remains a separate qualification gate.
+
+For expensive grids, pass `--max-evaluations N` (at least the number of
+epochs). Below the full grid size, SciPy differential evolution explores
+integer indices into the explicit temperature and salinity grids. Each
+unique salinity/epoch/temperature tuple invokes the native solver at most
+once, and the search stops on a feasible joint candidate, its budget, or
+optimizer termination. The report includes actual evaluations and stop
+reason. The best candidate combines evaluated valid states only; adaptive
+termination does not certify the global optimum. Omitting the budget or
+providing a full-grid budget retains exhaustive evaluation. The optional
+seed is recorded for reproducibility. Native timing and physical validation
+remain separate from algorithmic tests.

@@ -7,6 +7,8 @@ from pathlib import Path
 import json
 import runpy
 
+from scipy.optimize import differential_evolution
+
 from irrimphysics.engines.planetprofile_epoch import compare_targets
 from irrimphysics.fit.scenario import MetricRange
 
@@ -59,7 +61,55 @@ def select_shared_salinity(trials: list[dict], ages: list[float]) -> dict | None
     return best
 
 
-def fit_native_epochs(template: Path, epoch_files: list[Path], grid_file: Path, output: Path) -> dict:
+def search_grid(tb, salt, ages, evaluate, *, max_evaluations=None, seed=0):
+    """Explore the explicit grid; cache native calls independently per epoch."""
+    total = len(tb) * len(salt) * len(ages)
+    if max_evaluations is not None and max_evaluations < len(ages):
+        raise ValueError("Evaluation budget must cover at least one complete candidate")
+    cache = {}
+
+    class StopSearch(Exception):
+        pass
+
+    def trial(salinity, age, temperature):
+        key = (salinity, age, temperature)
+        if key not in cache:
+            if max_evaluations is not None and len(cache) >= max_evaluations:
+                raise StopSearch("evaluation_budget")
+            cache[key] = evaluate(salinity, age, temperature)
+        return cache[key]
+
+    if max_evaluations is None or max_evaluations >= total:
+        for salinity in salt:
+            for age in ages:
+                for temperature in tb:
+                    trial(salinity, age, temperature)
+        reason = "grid_exhausted"
+    else:
+        def objective(indices):
+            salinity = salt[int(indices[0])]
+            selected = [trial(salinity, age, tb[int(i)])
+                        for age, i in zip(ages, indices[1:], strict=True)]
+            if not all(t["valid"] for t in selected):
+                return float("inf")
+            score = sum(t["objective"] for t in selected)
+            if all(t["within_tolerances"] for t in selected):
+                raise StopSearch("tolerances_met")
+            return score
+
+        try:
+            result = differential_evolution(
+                objective, [(0, len(salt) - 1)] + [(0, len(tb) - 1)] * len(ages),
+                integrality=True, seed=seed, maxiter=max_evaluations, polish=False,
+            )
+            reason = "optimizer_stopped: " + str(result.message)
+        except StopSearch as stop:
+            reason = str(stop)
+    return list(cache.values()), reason
+
+
+def fit_native_epochs(template: Path, epoch_files: list[Path], grid_file: Path, output: Path,
+                      *, max_evaluations: int | None = None, seed: int = 0) -> dict:
     from irrimphysics.io import write_json
     from irrimphysics.provenance import file_provenance, python_provenance
 
@@ -97,34 +147,38 @@ def fit_native_epochs(template: Path, epoch_files: list[Path], grid_file: Path, 
     params.SKIP_PLOTS = True
     params.SKIP_INDUCTION = True
     params.SKIP_GRAVITY = True
-    trials = []
+    targets_by_age = {float(e["age_yr"]): e["targets"] for e in epochs}
+
+    def evaluate(salinity, age, temperature):
+        target = targets_by_age[age]
+        planet = deepcopy(base)
+        planet.Bulk.M_kg = target["M_kg"]
+        planet.Bulk.R_m = target["R_m"]
+        planet.Bulk.Psurf_MPa = target["Psurf_MPa"]
+        planet.Bulk.Tsurf_K = target["Tsurf_K"]
+        planet, _ = UpdateRun(planet, deepcopy(params), changes={
+            "Tb_K": temperature, "wOcean_ppt": salinity})
+        trial = {"age_yr": age, "Tb_K": temperature,
+                 "wOcean_ppt": salinity, "valid": bool(planet.Do.VALID)}
+        if trial["valid"]:
+            actual = {"Mtot_kg": float(planet.Mtot_kg), "R_m": float(planet.Bulk.R_m),
+                      "MH2O_kg": float(planet.MH2O_kg), "Psurf_MPa": float(planet.Bulk.Psurf_MPa),
+                      "Tsurf_K": float(planet.Bulk.Tsurf_K), "qSurf_Wm2": float(planet.qSurf_Wm2)}
+            trial.update(score_targets(target, actual, tolerances))
+            trial["ice_thickness_km"] = float(planet.zb_km)
+            trial["ocean_thickness_km"] = float(planet.D_km)
+        else:
+            trial["reason"] = str(planet.invalidReason)
+        return trial
+
+    trials, reason = search_grid(tb, salt, ages, evaluate, max_evaluations=max_evaluations, seed=seed)
+    total = len(tb) * len(salt) * len(epochs)
     result = {"template": file_provenance(template), "grid": file_provenance(grid_file),
               "epoch_inputs": [file_provenance(p) for p in epoch_files],
-              "runtime": python_provenance(), "planned_evaluations": len(tb) * len(salt) * len(epochs),
+              "runtime": python_provenance(), "planned_evaluations": min(total, max_evaluations) if max_evaluations is not None else total,
+              "full_grid_evaluations": total, "actual_evaluations": len(trials),
+              "termination_reason": reason, "seed": seed,
               "absolute_tolerances": tolerances, "trials": trials}
-    for salinity in salt:
-        for epoch in epochs:
-            target = epoch["targets"]
-            for temperature in tb:
-                planet = deepcopy(base)
-                planet.Bulk.M_kg = target["M_kg"]
-                planet.Bulk.R_m = target["R_m"]
-                planet.Bulk.Psurf_MPa = target["Psurf_MPa"]
-                planet.Bulk.Tsurf_K = target["Tsurf_K"]
-                planet, _ = UpdateRun(planet, deepcopy(params), changes={
-                    "Tb_K": temperature, "wOcean_ppt": salinity})
-                trial = {"age_yr": epoch["age_yr"], "Tb_K": temperature,
-                         "wOcean_ppt": salinity, "valid": bool(planet.Do.VALID)}
-                if trial["valid"]:
-                    actual = {"Mtot_kg": float(planet.Mtot_kg), "R_m": float(planet.Bulk.R_m),
-                              "MH2O_kg": float(planet.MH2O_kg), "Psurf_MPa": float(planet.Bulk.Psurf_MPa),
-                              "Tsurf_K": float(planet.Bulk.Tsurf_K), "qSurf_Wm2": float(planet.qSurf_Wm2)}
-                    trial.update(score_targets(target, actual, tolerances))
-                    trial["ice_thickness_km"] = float(planet.zb_km)
-                    trial["ocean_thickness_km"] = float(planet.D_km)
-                else:
-                    trial["reason"] = str(planet.invalidReason)
-                trials.append(trial)
     result["best"] = select_shared_salinity(trials, ages)
     result["limitations"] = ["Discrete supplied grid, not a continuous optimum or a time-dependent simulation.",
                              "Only salinity is constrained to be shared; other template inputs stay fixed.",

@@ -91,14 +91,19 @@ def main() -> None:
     pp_fit.add_argument("--epochs", type=Path, nargs="+", required=True)
     pp_fit.add_argument("--grid", type=Path, required=True)
     pp_fit.add_argument("--output", type=Path, required=True)
+    pp_fit.add_argument("--max-evaluations", type=int, help="Cap native solver calls and enable adaptive search when below full grid size")
+    pp_fit.add_argument("--seed", type=int, default=0)
 
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "planetprofile-fit":
         from irrimphysics.engines.planetprofile_fit import fit_native_epochs
 
-        result = fit_native_epochs(args.template, args.epochs, args.grid, args.output)
+        result = fit_native_epochs(args.template, args.epochs, args.grid, args.output,
+                                   max_evaluations=args.max_evaluations, seed=args.seed)
         print(json.dumps({"planned_evaluations": result["planned_evaluations"],
+                          "actual_evaluations": result["actual_evaluations"],
+                          "termination_reason": result["termination_reason"],
                           "best": result["best"], "output": str(args.output)}, indent=2))
         return
     if args.command == "planetprofile-reference":
