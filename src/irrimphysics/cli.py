@@ -143,8 +143,22 @@ def main() -> None:
     reservoir.add_argument("--problem", type=Path, required=True)
     reservoir.add_argument("--output", type=Path, required=True)
 
+    partition = sub.add_parser("proteus-partitions", help="Inspect native CALLIOPE volatile partition histories")
+    partition.add_argument("--helpfile", type=Path, required=True)
+    partition.add_argument("--config", type=Path, required=True)
+    partition.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "proteus-partitions":
+        from irrimphysics.engines.proteus_partition import inspect_partition_history
+
+        result = inspect_partition_history(args.helpfile, args.config)
+        write_json(args.output, result)
+        print(json.dumps({"output": str(args.output),
+                          "peak_absolute_partition_residual_kg": result["peak_absolute_partition_residual_kg"],
+                          "final": result["history"][-1]}, indent=2))
+        return
     if args.command == "reservoir-evolution":
         from irrimphysics.physics.reservoirs import evolve_reservoirs
         from irrimphysics.provenance import file_provenance

@@ -14,6 +14,23 @@ from irrimphysics.io import write_json
 from irrimphysics.provenance import executable_provenance
 
 
+def read_helpfile(path: Path, fields):
+    """Yield finite native PROTEUS helpfile rows for explicitly requested columns."""
+    with path.open(newline="", encoding="utf-8") as stream:
+        reader = csv.DictReader(stream, delimiter="\t")
+        if not reader.fieldnames or not set(fields).issubset(reader.fieldnames):
+            raise ValueError("PROTEUS helpfile missing required physical or ledger columns")
+        if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("PROTEUS helpfile contains duplicate columns")
+        for row in reader:
+            if None in row or any(value is None for value in row.values()):
+                raise ValueError("Malformed PROTEUS helpfile row")
+            values = {key: float(row[key]) for key in fields}
+            if not all(math.isfinite(value) for value in values.values()):
+                raise ValueError("Non-finite PROTEUS reference output")
+            yield values
+
+
 def inspect_earth_result(directory: Path, *, melt_threshold: float) -> dict:
     """Check output integrity and the upstream solidification termination criterion."""
     if not math.isfinite(melt_threshold) or not 0 < melt_threshold < 1:
@@ -29,34 +46,23 @@ def inspect_earth_result(directory: Path, *, melt_threshold: float) -> dict:
     previous_time = None
     final = None
     count = 0
-    with (directory / "runtime_helpfile.csv").open(newline="", encoding="utf-8") as stream:
-        reader = csv.DictReader(stream, delimiter="\t")
-        if not reader.fieldnames or not set(fields).issubset(reader.fieldnames):
-            raise ValueError("PROTEUS helpfile missing required physical or ledger columns")
-        if len(set(reader.fieldnames)) != len(reader.fieldnames):
-            raise ValueError("PROTEUS helpfile contains duplicate columns")
-        for row in reader:
-            if None in row or any(value is None for value in row.values()):
-                raise ValueError("Malformed PROTEUS helpfile row")
-            values = {key: float(row[key]) for key in fields}
-            if not all(math.isfinite(value) for value in values.values()):
-                raise ValueError("Non-finite PROTEUS reference output")
-            time = values["Time"]
-            if (
-                time < 0 or (previous_time is not None and time < previous_time)
-                or not 0 <= values["Phi_global"] <= 1
-                or min(values["M_planet"], values["R_int"], values["T_magma"]) <= 0
-                or values["P_surf"] < 0
-                or min(values[key] for key in inventory_fields) < 0
-            ):
-                raise ValueError("Invalid physical reference history")
-            if first is None:
-                first = values
-            for key in energy_fields:
-                energy_peaks[key] = max(energy_peaks[key], abs(values[key]))
-            previous_time = time
-            final = values
-            count += 1
+    for values in read_helpfile(directory / "runtime_helpfile.csv", fields):
+        time = values["Time"]
+        if (
+            time < 0 or (previous_time is not None and time < previous_time)
+            or not 0 <= values["Phi_global"] <= 1
+            or min(values["M_planet"], values["R_int"], values["T_magma"]) <= 0
+            or values["P_surf"] < 0
+            or min(values[key] for key in inventory_fields) < 0
+        ):
+            raise ValueError("Invalid physical reference history")
+        if first is None:
+            first = values
+        for key in energy_fields:
+            energy_peaks[key] = max(energy_peaks[key], abs(values[key]))
+        previous_time = time
+        final = values
+        count += 1
     if final is None or count < 2 or final["Time"] <= first["Time"]:
         raise ValueError("PROTEUS reference did not advance simulation time")
     return {

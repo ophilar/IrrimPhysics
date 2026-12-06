@@ -525,3 +525,22 @@ independent simulation. Chemical reactions redistribute molecules, not
 elements. Molecular composition and pressure require a separate
 qualified atmospheric model. This generic ledger is an accounting
 interface, not a new outgassing, biogeochemical or escape solver.
+
+### Native outgassing partition histories
+
+`python -m irrimphysics proteus-partitions --helpfile <runtime_helpfile.csv> --config <run.toml> --output <partitions.json>`
+
+Supply the actual CALLIOPE run configuration and native PROTEUS output.
+The current upstream contract (07c69b6099785cb0da92a090d24d6702a7790aeb,
+docs/Reference/output.md and src/proteus/outgas/trapping.py) supplies
+elemental H/O/C/N/S atmosphere, solid, liquid, condensed and total masses.
+Trapped inventory is already in solid mantle. Report its subset separately.
+Report native partition residuals and net stock changes, not inferred
+volcanic fluxes. Oxygen may be redox-buffer derived rather than conserved;
+the supplied oxygen mode is recorded without inventing a default. Bulk
+escape and desiccation are retained without attributing them to elements.
+This diagnostic shares the native helpfile reader and uses reservoir
+names compatible with the elemental ledger. Explicit element-resolved
+transfers and independently qualified input provenance are still
+required to drive closed-system evolution. Magma-ocean equilibrium
+partitioning alone does not determine late volcanic degassing.
