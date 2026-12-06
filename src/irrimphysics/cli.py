@@ -98,6 +98,15 @@ def main() -> None:
     photo.add_argument("--checkout", type=Path, required=True)
     photo.add_argument("--output", type=Path, required=True)
 
+    photo_epoch = sub.add_parser("photochem-epoch", help="Run chemistry with explicit epoch spectral and climate inputs")
+    photo_epoch.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    photo_epoch.add_argument("--epoch-index", type=int, required=True)
+    for name in ("settings", "mechanism", "spectrum", "column", "radii", "output"):
+        photo_epoch.add_argument("--" + name, type=Path, required=True)
+    photo_epoch.add_argument("--species", nargs="+", required=True)
+    photo_epoch.add_argument("--spectrum-source", required=True)
+    photo_epoch.add_argument("--column-source", required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "photochem-reference":
@@ -211,6 +220,17 @@ def main() -> None:
             args.scenario, repo_root=root, run_vplanet=not args.no_vplanet
         )
         print(json.dumps(result, indent=2))
+        return
+
+    if args.command == "photochem-epoch":
+        from irrimphysics.engines.photochem_epoch import run_epoch
+
+        print(json.dumps(run_epoch(
+            cfg, root, epoch_index=args.epoch_index, settings=args.settings,
+            mechanism=args.mechanism, spectrum=args.spectrum, column=args.column,
+            radii=args.radii, species=args.species, spectrum_source=args.spectrum_source,
+            column_source=args.column_source, output=args.output,
+        ), indent=2))
         return
 
     if args.command == "planetprofile-epoch":

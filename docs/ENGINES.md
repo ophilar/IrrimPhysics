@@ -318,3 +318,34 @@ bolometric luminosity is not a photochemical spectrum.
 VULCAN remains the PROTEUS-integrated alternative (upstream main
 5b51f0ee6385b1933dba7788199547a29a6fe984, 2026-12-05); defer a duplicate
 standalone integration until there is a defined comparison.
+
+### Epoch-resolved photochemistry
+
+`photochem-epoch` uses the current MESA history and the existing epoch
+selection, indexed from zero. Supply a native Photochem incident spectrum
+(wavelength nm and flux mW/m²/nm), native mechanism/settings, a four-column
+climate profile (altitude km, pressure bar, temperature K, Kzz cm²/s),
+a JSON mapping of each native particle to its explicitly selected constant
+radius in cm (empty object for no particles), and selected gas output names.
+Include actual spectrum and column source descriptions. The runner derives
+planet mass and radius from the scenario and checks the input column's
+surface pressure (relative numerical formatting tolerance 1e-6).
+All chemical boundary conditions remain explicitly supplied in native
+settings, including the background composition; they are not silently
+replaced by modern Earth chemistry.
+
+```bash
+python -m irrimphysics photochem-epoch --epoch-index 0 \
+  --settings /path/to/settings.yaml --mechanism /path/to/network.yaml \
+  --spectrum /path/to/spectrum.txt --column /path/to/column.txt \
+  --radii /path/to/particle-radii.json --species N2 O2 O3 H2O CO2 \
+  --spectrum-source "<actual epoch spectrum source>" \
+  --column-source "<actual climate/Kzz source>" --output outputs/photochem/epoch-00
+```
+
+Reports incident spectral energy versus MESA bolometric forcing, without
+rescaling or fabricating UV flux, and archives input fingerprints and
+native atmospheric state. This is a one-way chemistry calculation at a
+supplied climate profile. Spectral coverage, boundary chemistry, dry
+composition consistency and independent conservation checks remain
+scientific qualification requirements, as does iterative radiative feedback.

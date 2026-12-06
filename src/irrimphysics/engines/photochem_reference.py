@@ -20,7 +20,7 @@ def validate_column(altitude, pressure, temperature, eddy):
     return arrays
 
 
-def summarize_atmosphere(atmosphere: dict, time_s: float) -> dict:
+def summarize_atmosphere(atmosphere: dict, time_s: float, *, species=SPECIES) -> dict:
     p = np.asarray(atmosphere["pressure"], dtype=float)
     t = np.asarray(atmosphere["temp"], dtype=float)
     z = np.asarray(atmosphere["alt"], dtype=float)
@@ -28,7 +28,7 @@ def summarize_atmosphere(atmosphere: dict, time_s: float) -> dict:
     if not isfinite(time_s) or time_s <= 0:
         raise ValueError("Atmospheric model did not advance time")
     gases = {}
-    for name in SPECIES:
+    for name in species:
         x = np.asarray(atmosphere[name], dtype=float)
         if x.shape != p.shape or not np.isfinite(x).all() or np.any((x < 0) | (x > 1)):
             raise ValueError(f"Invalid gas mixing ratio: {name}")
@@ -37,7 +37,7 @@ def summarize_atmosphere(atmosphere: dict, time_s: float) -> dict:
     return {"integration_time_s": time_s, "levels": int(p.size), "gases": gases,
             "pressure_bar": (p / 1e6).tolist(), "temperature_k": t.tolist(),
             "altitude_km": (z / 1e5).tolist(),
-            "mixing_ratios": {name: np.asarray(atmosphere[name]).tolist() for name in SPECIES}}
+            "mixing_ratios": {name: np.asarray(atmosphere[name]).tolist() for name in species}}
 
 
 def run_earth_reference(checkout: Path, output: Path) -> dict:
