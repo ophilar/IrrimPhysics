@@ -251,3 +251,30 @@ The VPLanet history must correspond to the scenario; composition, salinity,
 moment of inertia and basal-temperature search bounds remain physical
 candidate inputs, not copied Europa defaults. Verify these inputs and run
 the native solvers before claiming physical acceptance.
+
+### Multi-epoch PlanetProfile inverse search
+
+Use the existing initialized PlanetProfile workspace and interpreter with
+IrrimPhysics available in that environment. Supply a trusted native body
+template whose composition, moment of inertia and rock/core EOS are explicit.
+Generate each epoch JSON using `planetprofile-epoch` from the same physical
+scenario and native histories. Run:
+
+```bash
+python -m irrimphysics planetprofile-fit --template /path/to/PPBody.py \
+  --epochs /path/to/epoch1.json /path/to/epoch2.json \
+  --grid /path/to/grid.json --output /path/to/fit.json
+```
+
+The grid JSON requires three keys: `Tb_K` (explicit basal temperatures),
+`wOcean_ppt` (explicit salinities), and `absolute_tolerances` (positive
+absolute tolerances in native units for M_kg, R_m, MH2O_kg, Psurf_MPa,
+Tsurf_K and qSurf_Wm2). No scientific tolerances are preset. The finite
+search uses native UpdateRun on a fresh copy of the template and existing
+range-violation scoring. Each epoch uses its own surface boundary and basal
+temperature; salinity is shared as an explicit modeling assumption. The
+report includes each native validity result, objective, physical residuals,
+input fingerprints and the best complete joint candidate. No candidate is
+promoted to the physical SSOT. Unexpected solver exceptions are errors.
+This is a finite quasi-static inverse diagnostic, not a time integrator.
+Native execution remains a separate qualification gate.

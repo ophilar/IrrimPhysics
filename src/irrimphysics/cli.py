@@ -86,8 +86,21 @@ def main() -> None:
     pp_epoch.add_argument("--age-yr", type=float, required=True)
     pp_epoch.add_argument("--profile", type=Path, help="Optional native PlanetProfile candidate output")
 
+    pp_fit = sub.add_parser("planetprofile-fit", help="Fit shared salinity and per-epoch basal temperature with PlanetProfile")
+    pp_fit.add_argument("--template", type=Path, required=True)
+    pp_fit.add_argument("--epochs", type=Path, nargs="+", required=True)
+    pp_fit.add_argument("--grid", type=Path, required=True)
+    pp_fit.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "planetprofile-fit":
+        from irrimphysics.engines.planetprofile_fit import fit_native_epochs
+
+        result = fit_native_epochs(args.template, args.epochs, args.grid, args.output)
+        print(json.dumps({"planned_evaluations": result["planned_evaluations"],
+                          "best": result["best"], "output": str(args.output)}, indent=2))
+        return
     if args.command == "planetprofile-reference":
         from irrimphysics.engines.planetprofile import run_europa_reference
 
