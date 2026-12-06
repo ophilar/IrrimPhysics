@@ -163,7 +163,13 @@ def main() -> None:
         from irrimphysics.physics.reservoirs import evolve_reservoirs
         from irrimphysics.provenance import file_provenance
 
-        result = evolve_reservoirs(json.loads(args.problem.read_text(encoding="utf-8")))
+        from irrimphysics.engines.volcanism import expand_volcanism, native_provenance
+
+        problem, volcanism = expand_volcanism(json.loads(args.problem.read_text(encoding="utf-8")))
+        result = evolve_reservoirs(problem)
+        if volcanism:
+            result["volcanism"] = volcanism
+            result["volcanic_engine"] = native_provenance()
         result["input"] = file_provenance(args.problem)
         write_json(args.output, result)
         print(json.dumps({"output": str(args.output), "final": result["history"][-1]}, indent=2))

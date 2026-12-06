@@ -544,3 +544,44 @@ names compatible with the elemental ledger. Explicit element-resolved
 transfers and independently qualified input provenance are still
 required to drive closed-system evolution. Magma-ocean equilibrium
 partitioning alone does not determine late volcanic degassing.
+
+### Native volcanic replenishment
+
+The reservoir-evolution command also accepts an optional volcanism list
+inside each interval. Each event supplies from, to, source, temperature_k,
+pressure_bar, oxygen_fugacity_bar, co2_mass_fraction, h2o_mass_fraction and
+magma_kg_s. Omit events where no volcanic flux is prescribed. Use the native
+VolcGases gas_production function (https://github.com/Nicholaswogan/VolcGases,
+latest upstream master e41a1b3a58894aa31a25f0a134158ab6032d8e89, 2023-04-10).
+Install it from its current source in the existing scientific environment.
+It requires a native Fortran build. Its published model is Wogan & Catling
+(2020), https://doi.org/10.3847/PSJ/abb99e.
+
+Gas production in mol/kg of magma is multiplied by the explicit magma
+production rate and converted to elemental H/C/O kg/s with molecular
+stoichiometry. These transfers feed the same conservative ledger, with
+the explicitly supplied destination (e.g. atmosphere or ocean). The output
+archives the five molecular fluxes, elemental transfer rates, H/C feed
+budget excess diagnostics and hashes of the native wrapper and library.
+Feed excess requires physical reconciliation; no claim of acceptance is
+made by the diagnostic. Oxygen may exchange with the melt redox reservoir.
+The source model assumes Etna-like magma and covers H/C/O gases only.
+It does not predict magma production, nitrogen/sulfur outgassing,
+gas dissolution into the ocean or sustained volcanic activity. Do not
+double-count fluxes already represented by a PROTEUS history.
+
+Long-term interior/climate alternatives:
+- Gilbert-Janizek et al. (2026), https://doi.org/10.3847/PSJ/ae9d79,
+  couples carbon and deep-water cycles with VPLanet ThermInt for an
+  abiotic Earth reference. The current VPLanet main source inspected
+  (dd55da7e1ff063f0ea7048f91c9d2d97d6ba9a5d) does not expose those new
+  carbon-cycle routines; locate the actual research release before
+  attempting integration.
+- Foley & Smye (2018), https://doi.org/10.1089/ast.2017.1695, treats
+  stagnant-lid carbon cycling; PACMAN (https://github.com/joshuakt/Venus-evolution)
+  couples planetary redox, interior and climate. Select the tectonic regime
+  explicitly, rather than assume Earth plate tectonics.
+- PHREEQC (USGS, https://www.usgs.gov/software/phreeqc-version-3)
+  is the next candidate for aqueous water-rock equilibrium and kinetics.
+  Appropriate brine composition, mineralogy, pressure/temperature and
+  reactive transport assumptions must be specified.
