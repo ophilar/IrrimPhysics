@@ -64,3 +64,39 @@ existing native VPLanet modules before building replacement physics.
 Sources: https://virtualplanetarylaboratory.github.io/vplanet/help.html ,
 https://amuse.readthedocs.io/en/main/reference/available-codes.html ,
 https://finam.pages.ufz.de/ , https://precice.org/ .
+
+## Multiscale engine selection
+
+These are candidate integrations, not claims of execution or validation. Keep the
+existing physical SSOT and one orchestrator; prefer a coupled domain framework to
+custom duplicate equations.
+
+| Domain | Engine | Qualification before promotion |
+| --- | --- | --- |
+| Planetary evolution | [PROTEUS](https://proteus-framework.org/) | Reproduce its published Earth analogue, then establish MESA-compatible forcing and mass/energy conservation; standard MORS tracks end at the main sequence, so do not replace Aethel's post-main-sequence track. |
+| Water/ice equilibrium | [SeaFreeze](https://github.com/Bjournaux/SeaFreeze) | Explicit pure-water phase diagnostic; compare reference phase points and validate the relevant pressure/temperature domain. |
+| Layered ocean-world interior | [PlanetProfile](https://github.com/vancesteven/PlanetProfile) | Validate a reference ocean world, then compare self-consistent profiles with ROWS. |
+| Atmospheric photochemistry | [VULCAN](https://proteus-framework.org/VULCAN/) or [Photochem](https://doi.org/10.3847/PSJ/ae0e1c) | Prefer PROTEUS native integration where applicable; otherwise qualify spectra, reaction network, boundary fluxes and conservation. |
+| Mantle and tectonics | [ASPECT](https://aspect.geodynamics.org/) | Require composition, rheology, initial and boundary conditions. Benchmark convection before extrapolating. |
+| Surface and erosion | [Landlab/ASPECT](https://landlab-aspect.github.io/) | Supply topography, precipitation, lithology and erosion laws. Reuse existing coupling work. |
+| Ocean circulation and sea ice | [MITgcm](https://mitgcm.readthedocs.io/) | Supply bathymetry, salinity, heat and momentum forcing; distinguish exposed ocean and enclosed subsurface ocean. |
+| Continental ice | [PISM](https://www.pism.io/) | Qualify only for a grounded ice-sheet problem, not as a substitute for high-pressure ice physics. |
+| Planet-forming disk | [DustPy](https://stammler.github.io/dustpy/) | Gas/dust initial conditions and accretion model; qualify against published disk evolution. |
+| Water-rock geochemistry | [PHREEQC](https://www.usgs.gov/software/phreeqc-version-3) | Require mineral inventory, solute composition and thermodynamic database validity for the relevant pressure/temperature range. |
+| Evolutionary ecology | [SLiM](https://benhaller.com/slim/) | Require explicit genetics, ecological mechanisms and environmental forcing; does not predict the origin of life. |
+| Galactic evolution | [SWIFT](https://astro.dur.ac.uk/ICC/swift/about.html) | Prefer public simulation data for initial context; run custom simulations only for a defined cosmological question. |
+
+### Water-phase diagnostic
+
+Install the optional extra in the existing WSL environment:
+`python -m pip install -e '.[water]'`.
+
+`python -m irrimphysics water-phase --temperature-k 300`
+
+The temperature is an explicit candidate value. The adapter uses the existing
+scenario-derived basal pressure estimate plus atmospheric pressure; SeaFreeze
+selects the supported equilibrium phase. This is a diagnostic, not a
+self-consistent depth-dependent thermal/phase profile. Out-of-domain results
+are errors; existing analytic screening remains explicitly separate.
+
+Qualification: `python -m pytest tests/test_seafreeze.py -rs`.

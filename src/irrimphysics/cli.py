@@ -50,6 +50,10 @@ def main() -> None:
     orbit.add_argument("--steps", type=int, required=True)
     orbit.add_argument("--initial-true-anomaly-deg", type=float, required=True)
 
+    ice = sub.add_parser("water-phase", help="Check basal water equilibrium phase with SeaFreeze")
+    ice.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    ice.add_argument("--temperature-k", type=float, required=True)
+
     plot = sub.add_parser("plot", help="Plot forward physical outputs")
     plot.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
 
@@ -133,6 +137,12 @@ def main() -> None:
             initial_true_anomaly_deg=args.initial_true_anomaly_deg,
         )
         print(json.dumps(result, indent=2))
+        return
+
+    if args.command == "water-phase":
+        from irrimphysics.engines.seafreeze import basal_water_phase
+
+        print(json.dumps(basal_water_phase(cfg, temperature_k=args.temperature_k), indent=2))
         return
 
     if args.command == "plot":

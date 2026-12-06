@@ -18,6 +18,7 @@ dependencies = [
 [project.optional-dependencies]
 visualization = ["matplotlib>=3.9", "pandas>=2.2"]
 rebound = ["rebound>=4.4", "reboundx>=4.3"]
+water = ["SeaFreeze>=1.1"]
 dev = ["pytest>=8"]
 
 [project.scripts]
