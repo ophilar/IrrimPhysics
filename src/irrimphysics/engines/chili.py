@@ -6,6 +6,8 @@ import csv
 from math import isfinite
 from pathlib import Path
 
+from irrimphysics.provenance import file_provenance
+
 FIELDS = ("T_surf(K)", "T_pot(K)", "phi(vol_frac)", "p_surf(bar)")
 MODELS = ("gooey", "lincs", "moai", "neongooey", "pacman", "planatmo")
 
@@ -50,7 +52,8 @@ def compare_earth(candidate: Path, chili_checkout: Path, ages_yr: list[float]) -
         raise ValueError("Supply finite nonnegative comparison ages")
     candidate_history = read_history(candidate)
     root = chili_checkout / "intercomparison" / "outputs"
-    references = {name: read_history(root / name / f"evolution-{name}-earth-data.csv") for name in MODELS}
+    reference_paths = {name: root / name / f"evolution-{name}-earth-data.csv" for name in MODELS}
+    references = {name: read_history(path) for name, path in reference_paths.items()}
     samples = []
     for t in sorted(set(ages_yr)):
         current = sample_history(candidate_history, t)
@@ -65,6 +68,8 @@ def compare_earth(candidate: Path, chili_checkout: Path, ages_yr: list[float]) -
         samples.append({"age_yr": t, "candidate": current, "reference_models": list(available),
                         "comparisons": comparisons})
     return {"case": "CHILI Earth", "samples": samples,
+            "input_provenance": {"candidate": file_provenance(candidate),
+                                 "references": {name: file_provenance(path) for name, path in reference_paths.items()}},
             "limitations": ["Linear time interpolation; last row at equal times; no extrapolation.",
                             "Intermodel spread is descriptive, not a scientific acceptance tolerance.",
                             "Melt fraction is by volume, not by mass."]}

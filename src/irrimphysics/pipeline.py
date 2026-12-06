@@ -17,7 +17,9 @@ from irrimphysics.physics.escape import atmosphere_jeans_screens
 from irrimphysics.physics.moon import moon_stability_screen
 from irrimphysics.physics.planet import planet_metrics, rocky_radius_fractional_residual
 from irrimphysics.physics.stellar import load_mesa_history
-from irrimphysics.provenance import engine_provenance, executable_provenance
+from irrimphysics.provenance import (
+    engine_provenance, executable_provenance, file_provenance, python_provenance,
+)
 
 
 def _run(command: list[str], cwd: Path) -> None:
@@ -31,7 +33,13 @@ def run_forward(
     run_vplanet: bool = True,
 ) -> dict:
     root = Path(repo_root or Path.cwd()).resolve()
-    cfg = load_scenario(resolve_repo_path(scenario_path, root))
+    scenario_path = resolve_repo_path(scenario_path, root)
+    cfg = load_scenario(scenario_path)
+    inputs = {
+        "scenario": file_provenance(scenario_path),
+        "mesa_track": file_provenance(resolve_repo_path(cfg.star.mesa_track, root)),
+    }
+    runtime = {**engine_provenance(root), "python": python_provenance()}
     out = resolve_repo_path(cfg.execution.output_root, root)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -115,7 +123,10 @@ def run_forward(
         },
         "epochs_file": str(out / "epochs.json"),
         "provenance": {
-            **engine_provenance(root),
+            **runtime,
+            "inputs": inputs,
+            "vplanet_output": file_provenance(forward),
+            "vplanet_executed": run_vplanet,
             "vplanet_executable_path": vplanet_artifact["path"] if vplanet_artifact else None,
             "vplanet_executable_sha256": vplanet_artifact["sha256"] if vplanet_artifact else None,
         },

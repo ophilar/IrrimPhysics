@@ -48,3 +48,22 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(result["path"], str(executable.resolve()))
             self.assertEqual(result["sha256"],
                 "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+
+    def test_input_fingerprint_changes_with_bytes(self):
+        from irrimphysics.provenance import file_provenance
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "mesa.csv"
+            path.write_text("original")
+            first = file_provenance(path)
+            path.write_text("changed")
+            self.assertNotEqual(first["sha256"], file_provenance(path)["sha256"])
+
+    def test_python_provenance_records_running_environment(self):
+        import platform
+        import sys
+        from importlib.metadata import version
+        from irrimphysics.provenance import python_provenance
+        result = python_provenance()
+        self.assertEqual(result["version"], platform.python_version())
+        self.assertEqual(result["executable"], sys.executable)
+        self.assertEqual(result["distributions"]["pytest"], version("pytest"))
