@@ -36,7 +36,9 @@ not authoritative inputs.
    AGNI+SOCRATES is an optional radiative-convective cross-check. ExoPlaSim's
    explicit radiative absorbers are CO2 and H2O; its Rayleigh treatment assumes
    a broadly Earth-like bulk gas mixture.
-8. Provenance captures the exact commits actually used.
+8. Optional aerosol optics from the recorded DustPhysics submodule, coupled to
+   AGNI/SOCRATES and ExoPlaSim. See [aerosol coupling](docs/aerosol-coupling.md).
+9. Provenance captures the exact commits actually used.
 
 Cheap analytic screens exist for gravity, escape velocity, water pressure,
 high-pressure ice risk, Jeans escape, and moon orbital stability. They are explicitly

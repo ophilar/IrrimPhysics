@@ -27,6 +27,7 @@ class ProvenanceTests(unittest.TestCase):
             self.assertEqual(result["irrimphysics_commit"], root_sha)
             self.assertIsNone(result["vplanet_commit"])
             self.assertIsNone(result["rows_commit"])
+            self.assertIsNone(result["dustphysics_commit"])
 
     def test_initialized_checkout_with_gitfile_uses_its_own_head(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -39,6 +40,8 @@ class ProvenanceTests(unittest.TestCase):
             result = engine_provenance(root)
             self.assertNotEqual(vendor_sha, root_sha)
             self.assertEqual(result["vplanet_commit"], vendor_sha)
+            dust_sha = commit_fixture(root / "vendor" / "dustphysics")
+            self.assertEqual(engine_provenance(root)["dustphysics_commit"], dust_sha)
 
     def test_fingerprints_actual_artifact_bytes(self):
         with tempfile.TemporaryDirectory() as temp:

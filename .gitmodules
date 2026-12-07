@@ -20,3 +20,7 @@
 [submodule "vendor/fastchem"]
 	path = vendor/fastchem
 	url = https://github.com/FormingWorlds/FastChem.git
+
+[submodule "vendor/dustphysics"]
+	path = vendor/dustphysics
+	url = https://github.com/ophilar/DustPhysics.git
