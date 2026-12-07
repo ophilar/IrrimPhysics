@@ -53,7 +53,8 @@ def dispatch_epoch(cfg, stellar, *, age_yr: float, profile_path: Path,
                    xuv_path: Path, settings_path: Path,
                    profile_source: str, xuv_source: str,
                    equilibrium_temperature_k: float, interior_flux_w_m2: float,
-                   opacity_m2_kg: float) -> dict:
+                   opacity_m2_kg: float,
+                   expected_boundary: dict | None = None) -> dict:
     from zephyrus import DispatchSettings, EscapeInputs, dispatch
     from zephyrus.composition import species_mass_amu
     from zephyrus.constants import amu
@@ -71,6 +72,17 @@ def dispatch_epoch(cfg, stellar, *, age_yr: float, profile_path: Path,
         raise ValueError("Profile must start at the scenario's planetary radius")
     if not isclose(float(native["p"][0]), cfg.atmosphere.surface_pressure_bar * 1e5, rel_tol=1e-6):
         raise ValueError("Profile must start at the scenario's surface pressure")
+    if expected_boundary is not None:
+        temperature = float(expected_boundary["temperature_k"])
+        composition = expected_boundary["vmr"]
+        t_tol = float(expected_boundary["temperature_tolerance_k"])
+        x_tol = float(expected_boundary["vmr_tolerance"])
+        if (not all(isfinite(v) and v > 0 for v in (temperature, t_tol, x_tol))
+                or abs(float(native["T"][0])-temperature) > t_tol):
+            raise ValueError("Escape profile temperature inconsistent with climate boundary")
+        if any(abs((float(vmr[k][0]) if k in vmr else 0.0)-composition.get(k, 0.0)) > x_tol
+               for k in set(vmr) | set(composition)):
+            raise ValueError("Escape profile composition inconsistent with climate boundary")
     mmw = sum(species_mass_amu(name) * x for name, x in vmr.items()) * amu
     profile = Profile(**native, vmr=vmr, mmw=mmw)
     profile.validate()
@@ -97,6 +109,7 @@ def dispatch_epoch(cfg, stellar, *, age_yr: float, profile_path: Path,
         T_eq=equilibrium_temperature_k, F_xuv=float(flux[i]), F_bol=bolometric,
         F_int=interior_flux_w_m2, kappa_photo=opacity_m2_kg, profile=profile,
         settings=settings, age=age_yr * YEAR_S,
+        atm_converged=True if expected_boundary is not None else None,
     ))
     rates = {name: float(rate) for name, rate in result.per_species.items()}
     total = float(result.mdot)

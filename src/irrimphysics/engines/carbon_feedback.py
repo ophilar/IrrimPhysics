@@ -1,12 +1,15 @@
 """Sequential, carbon-only climate/weathering/volcanism feedback."""
 from __future__ import annotations
 
+from dataclasses import asdict
 from math import fsum, isclose, isfinite
 from pathlib import Path
 
 from irrimphysics.constants import YEAR_S
 from irrimphysics.engines.carbonate import M_C, M_CO2
-from irrimphysics.engines.climate_carbon import couple_epoch
+from irrimphysics.engines.climate_carbon import couple_epoch, candidate_vmr
+from irrimphysics.engines.escape_dispatch import dispatch_epoch
+from irrimphysics.physics.stellar import sample_stellar_state
 from irrimphysics.engines.volcanism import volcanic_transfers, native_provenance
 from irrimphysics.engines.weathering import evaluate_weathering
 from irrimphysics.io import write_json
@@ -49,7 +52,76 @@ def advance_carbon(inventory: dict, *, age: float, end: float, ocean: str,
     return final
 
 
-def run_feedback(cfg, epochs: list[dict], plan: dict, *, root: Path, julia: Path,
+def bounded_step(inventory, ocean, transfers, *, age, stop, max_step_yr,
+                 max_mobile_change_fraction, min_step_yr):
+    """Choose the largest safe explicit step from current rates, not a guessed grid."""
+    if not all(isfinite(v) and v > 0 for v in (max_step_yr, min_step_yr, max_mobile_change_fraction)):
+        raise ValueError("Invalid adaptive step controls")
+    if min_step_yr > max_step_yr or max_mobile_change_fraction > 1 or stop <= age:
+        raise ValueError("Invalid adaptive step interval")
+    mobile = {"atmosphere", ocean}
+    net = dict.fromkeys(inventory, 0.0)
+    crossing = 0.0
+    for t in transfers:
+        rate = float(t["rate_kg_s"])
+        origin, destination = t["from"], t["to"]
+        if (not isfinite(rate) or rate < 0 or origin not in net or destination not in net
+                or origin == destination or origin == "space" or t["element"] != "C"):
+            raise ValueError("Invalid carbon transfer")
+        net[origin] -= rate
+        net[destination] += rate
+        if (origin in mobile) != (destination in mobile):
+            crossing += rate
+    limit = min(max_step_yr, stop-age)
+    if crossing > 0:
+        limit = min(limit, max_mobile_change_fraction *
+                    fsum(inventory[r]["C"] for r in mobile) / crossing / YEAR_S)
+    for r, rate in net.items():
+        if rate < 0:
+            # Bound each reservoir's depletion as well as gross mobile exchange.
+            limit = min(limit, max_mobile_change_fraction * inventory[r]["C"] / -rate / YEAR_S)
+    if limit < min(min_step_yr, stop-age) or age+limit <= age:
+        raise ValueError("No positive admissible step at the declared minimum resolution")
+    end = min(stop, age+limit)
+    # Rounding at Gyr ages can enlarge a small interval. Move one float
+    # toward the current age if necessary.
+    if end-age > limit:
+        from math import nextafter
+        end = nextafter(end, age)
+    if end <= age:
+        raise ValueError("Time step below floating-point age resolution")
+    return end
+
+
+def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape):
+    """Native escape only for a profile independently supplied at this exact age."""
+    if escape["mode"] == "prescribed":
+        return float(escape["carbon_kg_s"]), {"mode": "prescribed", "source": escape["source"]}
+    if escape["mode"] != "zephyrus":
+        raise ValueError("Specify prescribed or zephyrus escape mode")
+    matching = [p for p in escape["profiles"] if float(p["age_yr"]) == epoch["age_yr"]]
+    if len(matching) != 1:
+        raise ValueError("Require exactly one qualified escape profile at the current step age")
+    entry = matching[0]
+    gas = partition["atmosphere"]
+    evolved = cfg.model_copy(deep=True)
+    evolved.atmosphere.surface_pressure_bar = gas["pressure_pa"]/1e5
+    result = dispatch_epoch(evolved, stellar, age_yr=epoch["age_yr"],
+        profile_path=Path(entry["path"]), xuv_path=Path(escape["xuv_path"]),
+        settings_path=Path(escape["settings_path"]), profile_source=entry["source"],
+        xuv_source=escape["xuv_source"], equilibrium_temperature_k=entry["equilibrium_temperature_k"],
+        interior_flux_w_m2=state["internal_heat_flux_w_m2"], opacity_m2_kg=entry["opacity_m2_kg"],
+        expected_boundary={"temperature_k": snapshot["native"]["temperature_k"],
+            "vmr": candidate_vmr(state, gas["co2_vmr"]),
+            "temperature_tolerance_k": escape["boundary_temperature_tolerance_k"],
+            "vmr_tolerance": escape["boundary_vmr_tolerance"]})
+    unreviewed = set(result["flags"]) - set(escape["accepted_flags"])
+    if unreviewed:
+        raise ValueError(f"Unreviewed native escape flags: {sorted(unreviewed)}")
+    return float(result["element_escape_kg_s"].get("C", 0.0)), result
+
+
+def run_feedback(cfg, epochs: list[dict], plan: dict, *, stellar, root: Path, julia: Path,
                  pacman: Path, output: Path, inputs: dict) -> dict:
     ocean = plan["mixed_ocean_reservoir"]
     inventory = plan["initial_kg"]
@@ -63,19 +135,28 @@ def run_feedback(cfg, epochs: list[dict], plan: dict, *, root: Path, julia: Path
         raise ValueError("Require at least two selected epochs")
     selected = []
     for entry in entries:
-        index = entry["epoch_index"]
-        if type(index) is not int or not 0 <= index < len(epochs):
-            raise ValueError("Invalid selected physical epoch index")
-        epoch = epochs[index]
+        if "age_yr" in entry:
+            if "epoch_index" in entry:
+                raise ValueError("Use one epoch locator")
+            epoch = {"kind": "explicit_age", **asdict(sample_stellar_state(stellar, float(entry["age_yr"])))}
+        else:
+            index = entry["epoch_index"]
+            if type(index) is not int or not 0 <= index < len(epochs):
+                raise ValueError("Invalid selected physical epoch index")
+            epoch = epochs[index]
         if selected and epoch["age_yr"] <= selected[-1]["age_yr"]:
             raise ValueError("Epoch ages must strictly increase")
         selected.append(epoch)
     if float(plan["initial_age_yr"]) != selected[0]["age_yr"]:
         raise ValueError("Initial inventory must correspond to the first selected stellar epoch")
     maximum = float(plan["max_step_yr"])
-    if (not isfinite(maximum) or maximum <= 0
-            or any(b["age_yr"]-a["age_yr"] > maximum for a,b in zip(selected,selected[1:]))):
-        raise ValueError("Selected epoch spacing exceeds declared time step")
+    minimum = float(plan["min_step_yr"])
+    cap = plan["max_steps"]
+    if (not isfinite(maximum) or not isfinite(minimum) or not 0 < minimum <= maximum
+            or type(cap) is not int or cap < len(entries)):
+        raise ValueError("Require positive adaptive step bounds and sufficient step budget")
+    if plan["forcing_interpolation"] != "left_constant":
+        raise ValueError("Declare piecewise-constant nonstellar forcing explicitly")
     if not 0 < float(plan["max_mobile_change_fraction"]) <= 1:
         raise ValueError("Invalid mobile carbon exchange limit")
     feed_tolerance = float(plan["volcanic_feed_relative_tolerance"])
@@ -88,16 +169,24 @@ def run_feedback(cfg, epochs: list[dict], plan: dict, *, root: Path, julia: Path
               "limitations": ["Carbon-only quasi-static explicit feedback with piecewise-constant rates.",
                               "Water, oxygen, nitrogen, alkalinity, tectonics and magma production are prescribed.",
                               "Volcanic carbon delivered to the fluid reservoir is conditional on supplied transport and oxidation assumptions.",
-                              "Escape is a prescribed carbon transfer, not a coupled thermosphere solve.",
+                              Escape is prescribed or native ZEPHYRUS with explicitly matched profiles; no automatic thermosphere generation.",
                               "Ocean and atmospheric carbon are equilibrated before each transfer interval; oxygen and hydrogen balances are outside this model.",
                               "Require time-step refinement and native scientific qualification before promotion."]}
     write_json(output / "summary.json", report)
-    for i, (entry, epoch) in enumerate(zip(entries, selected, strict=True)):
+    i = 0
+    epoch = selected[0]
+    step = 0
+    while True:
+        if step >= cap:
+            raise RuntimeError("Adaptive climate step budget exhausted")
+        entry = entries[i]
         state = dict(entry["state"])
+        if report["history"] and epoch["age_yr"] != selected[i]["age_yr"]:
+            state["temperature_k"] = report["history"][-1]["surface_temperature_k"]
         if "mobile_carbon_kg" in state:
             raise ValueError("Mobile carbon must come from the ledger")
         state["mobile_carbon_kg"] = inventory["atmosphere"]["C"] + inventory[ocean]["C"]
-        directory = output / f"epoch_{entry['epoch_index']:03d}"
+        directory = output / f"step_{step:05d}"
         result = couple_epoch(cfg, epoch, state, root=root, julia=julia, output=directory,
                               max_iterations=plan["max_iterations"], relaxation=plan["relaxation"],
                               tolerances=plan["tolerances"])
@@ -163,12 +252,16 @@ def run_feedback(cfg, epochs: list[dict], plan: dict, *, root: Path, julia: Path
             rate = min(rate, volcanic_rate)
         transfers.append({"from": ocean, "to": entry["weathering_destination"], "element": "C",
                           "rate_kg_s": rate, "source": "PACMAN weathering: " + weather["source"]})
-        escape = entry["escape"]
+        escape_rate, escape_result = carbon_escape(cfg, stellar, epoch, state, partition, snapshot, entry["escape"])
         transfers.append({"from": "atmosphere", "to": "space", "element": "C",
-                          "rate_kg_s": float(escape["carbon_kg_s"]), "source": escape["source"]})
-        final = advance_carbon(inventory, age=epoch["age_yr"], end=selected[i+1]["age_yr"],
+                          "rate_kg_s": escape_rate, "source": "Explicit escape model: " + entry["escape"]["mode"]})
+        end = bounded_step(inventory, ocean, transfers, age=epoch["age_yr"], stop=selected[i+1]["age_yr"],
+                           max_step_yr=maximum, min_step_yr=minimum,
+                           max_mobile_change_fraction=plan["max_mobile_change_fraction"])
+        final = advance_carbon(inventory, age=epoch["age_yr"], end=end,
                                ocean=ocean, transfers=transfers,
                                max_mobile_change_fraction=plan["max_mobile_change_fraction"])
+        node["escape"] = escape_result
         node["weathering"] = weathering
         node["volcanism"] = volcanism
         if volcanism:
@@ -178,6 +271,12 @@ def run_feedback(cfg, epochs: list[dict], plan: dict, *, root: Path, julia: Path
         if not isclose(fsum(v["C"] for v in inventory.values()), total, rel_tol=1e-12, abs_tol=0):
             raise ArithmeticError("Feedback history carbon balance failed")
         write_json(output / "summary.json", report)
+        step += 1
+        if end == selected[i+1]["age_yr"]:
+            i += 1
+            epoch = selected[i]
+        else:
+            epoch = {"kind": "adaptive_age", **asdict(sample_stellar_state(stellar, end))}
     report["complete"] = True
     write_json(output / "summary.json", report)
     return report

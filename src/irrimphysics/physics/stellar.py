@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import csv
+from bisect import bisect_left
+from math import isclose, isfinite
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -66,3 +68,36 @@ def load_mesa_history(
             )
         )
     return result
+
+
+def sample_stellar_state(states: list[StellarState], age_yr: float) -> StellarState:
+    """Interpolate native mass, radius and luminosity, then derive orbit and flux."""
+    if not states or not isfinite(age_yr):
+        raise ValueError("Require a finite epoch within a stellar history")
+    orbit_constant = states[0].mass_solar * states[0].semimajor_axis_au
+    unique = {}
+    previous = -1.0
+    for state in states:
+        if (not isfinite(state.age_yr) or state.age_yr < previous or state.age_yr < 0
+                or any(not isfinite(x) or x <= 0 for x in
+                       (state.mass_solar, state.radius_solar, state.semimajor_axis_au))
+                or not isfinite(state.luminosity_solar) or state.luminosity_solar <= 0
+                or not isclose(state.mass_solar * state.semimajor_axis_au, orbit_constant, rel_tol=1e-10)):
+            raise ValueError("Invalid adiabatic stellar history")
+        unique[state.age_yr] = state
+        previous = state.age_yr
+    ages = list(unique)
+    if not ages[0] <= age_yr <= ages[-1]:
+        raise ValueError("Epoch outside native stellar history")
+    i = bisect_left(ages, age_yr)
+    if ages[i] == age_yr:
+        a = b = unique[age_yr]
+        weight = 0.0
+    else:
+        a, b = unique[ages[i-1]], unique[ages[i]]
+        weight = (age_yr-a.age_yr)/(b.age_yr-a.age_yr)
+    mass, radius, luminosity = (getattr(a, key) + weight*(getattr(b,key)-getattr(a,key))
+                                for key in ("mass_solar", "radius_solar", "luminosity_solar"))
+    orbit = orbit_constant / mass
+    return StellarState(age_yr, mass, radius, luminosity,
+                        T_SUN * (luminosity/radius**2)**0.25, orbit, luminosity/orbit**2)

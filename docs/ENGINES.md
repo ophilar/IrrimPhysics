@@ -789,3 +789,33 @@ refine the epoch grid and compare timestep convergence. Escaped carbon
 is prescribed. Fixed background gas, water and alkalinity are externally
 qualified states, so this does not establish H/O/N mass balance or full
 planetary feedback. Native runs and calibration remain required.
+
+### Adaptive carbon feedback and native escape
+
+The carbon-feedback plan now requires min_step_yr, max_step_yr,
+max_steps and forcing_interpolation="left_constant". An entry can specify
+either epoch_index or age_yr within the native MESA track. Between planned
+boundaries, the solver chooses an explicit step bounded by gross mobile
+carbon exchange, each reservoir's net depletion, maximum duration and
+the next forcing discontinuity. Re-evaluate the native climate,
+carbonate, weathering and volcanism at every accepted step. Stellar mass,
+radius and luminosity are interpolated before deriving the adiabatic orbit,
+irradiance and effective temperature. Other supplied forcing is held
+constant on each declared interval; intermediate temperatures start
+from the previous climate result. This is an inventory-based step
+controller, not an error-estimated integration scheme; compare refined runs.
+
+For each interval explicitly set escape.mode="prescribed" (carbon_kg_s,
+source) or "zephyrus". Native mode requires xuv_path, xuv_source,
+settings_path, boundary_temperature_tolerance_k, boundary_vmr_tolerance,
+accepted_flags (explicitly reviewed native flag keys), and profiles:
+a list of age_yr, path, source, equilibrium_temperature_k,
+opacity_m2_kg. Every evaluation requires a unique supplied profile at
+its exact age, with base pressure, radius, temperature and VMR agreeing
+with the evolving climate boundary. No interpolation or stale profile
+reuse is performed. Native escape returns elemental rates; only carbon
+is advanced in this reduced model. Other gases remain prescribed.
+Adaptive steps requiring an unsupplied profile stop explicitly.
+Use qualified profile generation before attempting unrestricted adaptive
+native escape. Native engine runs and error-controlled temporal
+convergence remain required for scientific qualification.

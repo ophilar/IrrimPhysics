@@ -388,7 +388,8 @@ def main() -> None:
         from irrimphysics.physics.stellar import load_mesa_history
         from irrimphysics.provenance import file_provenance
 
-        epochs = select_physical_epochs(load_mesa_history(cfg, root),
+        stellar = load_mesa_history(cfg, root)
+        epochs = select_physical_epochs(stellar,
             cfg.climate.epoch_flux_targets_earth,
             deduplication_years=cfg.climate.epoch_deduplication_years)
         inputs = {name: file_provenance(path) for name, path in {
@@ -396,7 +397,7 @@ def main() -> None:
             "mesa_track": resolve_repo_path(cfg.star.mesa_track, root),
             "plan": args.plan}.items()}
         result = run_feedback(cfg, epochs, json.loads(args.plan.read_text(encoding="utf-8")),
-                              root=root, julia=args.julia, pacman=args.pacman,
+                              stellar=stellar, root=root, julia=args.julia, pacman=args.pacman,
                               output=args.output, inputs=inputs)
         print(json.dumps({"complete": result["complete"], "epochs": len(result["history"]),
                           "output": str(args.output)}, indent=2))
