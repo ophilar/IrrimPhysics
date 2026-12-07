@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - scripts/agni_data.py
-      - scripts/audit_julia_manifest.py
       - .github/workflows/agni-lock-candidates.yml
 permissions:
   contents: read

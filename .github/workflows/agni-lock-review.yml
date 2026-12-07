@@ -1,11 +1,14 @@
 name: AGNI lock review
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '47 5 * * 1'
   push:
     branches: [main]
     paths:
       - .github/workflows/agni-lock-review.yml
       - scripts/audit_julia_manifest.py
+      - locks/agni-Manifest.toml
 permissions:
   contents: read
   actions: read

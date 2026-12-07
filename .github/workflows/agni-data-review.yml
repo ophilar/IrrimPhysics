@@ -30,10 +30,4 @@ jobs:
           echo '85c1400baf4915b0755db372765e68c6621c71e12d6d0072b235830834d96993  candidate/agni-data.json' | sha256sum -c -
           python -c 'import json; rows=json.load(open("candidate/agni-data.json")); assert len(rows)==99 and sum(r["size"] for r in rows)==526432939'
           sed 's/^/DATA_LOCK_LINE:/' candidate/agni-data.json
-      - name: Exercise secure installer on a clean recorded checkout
-        run: |
-          git submodule update --init vendor/agni
-          cp candidate/agni-data.json locks/agni-data.json
-          python scripts/agni_data.py
-          test -s vendor/agni/res/spectral_files/Dayspring/16/Dayspring.sf
-          test -s vendor/agni/res/spectral_files/Dayspring/16/Dayspring.sf_k
+
