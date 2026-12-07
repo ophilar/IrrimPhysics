@@ -33,3 +33,15 @@ def test_native_reference():
     assert sum(result["gas_mol_s"].values()) > 0
     assert sum(result["element_kg_s"].values()) > 0
     assert len(result["transfers"]) == 3
+
+
+def test_aethel_eruption_pressure():
+    from pathlib import Path
+    from irrimphysics.config import load_scenario
+    from irrimphysics.engines.volcanism import eruption_pressure_screen
+
+    cfg = load_scenario(Path("scenarios/aethel/physical.yaml"))
+    pressures = eruption_pressure_screen(cfg)
+    assert pressures["surface_pressure_bar"] == 3
+    assert pressures["uniform_water_depth_m"] == pytest.approx(37861.86615106989)
+    assert pressures["seafloor_pressure_bar"] == pytest.approx(1852.7211514262337)

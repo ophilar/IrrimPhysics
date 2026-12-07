@@ -155,6 +155,11 @@ def main() -> None:
     geochem.add_argument("--columns", nargs="+", required=True)
     geochem.add_argument("--reference", type=Path)
 
+    eruption = sub.add_parser("volcanic-pressure", help="Compare surface and seafloor exsolution at explicit magma conditions")
+    eruption.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    eruption.add_argument("--event", type=Path, required=True)
+    eruption.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "phreeqc-reaction":
@@ -344,6 +349,18 @@ def main() -> None:
         print(json.dumps({"output": str(args.output), "cases": [
             {k: v for k, v in case.items() if not isinstance(v, list)} for case in result["cases"]
         ]}, indent=2))
+        return
+
+    if args.command == "volcanic-pressure":
+        from irrimphysics.engines.volcanism import compare_eruption_pressures
+        from irrimphysics.provenance import file_provenance
+
+        result = compare_eruption_pressures(cfg, json.loads(args.event.read_text(encoding="utf-8")))
+        result["scenario_input"] = file_provenance(resolve_repo_path(args.scenario, root))
+        result["event_input"] = file_provenance(args.event)
+        write_json(args.output, result)
+        print(json.dumps({"output": str(args.output), "pressures": result["pressures"],
+                          "ratios": result["seafloor_to_surface_gas_flux_ratio"]}, indent=2))
         return
 
     if args.command == "wind-erosion":

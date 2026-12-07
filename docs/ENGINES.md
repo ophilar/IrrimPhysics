@@ -617,3 +617,31 @@ Only reaction rows are interpreted; other PHREEQC simulation modes
 require explicit adapters. Do not convert open-system mineral or gas
 equilibria into the conservative reservoir ledger without establishing
 finite reactant amounts, stoichiometry and physical reaction rates.
+
+### Waterworld carbon-cycle prerequisite: pressure-dependent degassing
+
+Krissansen-Totton et al. (2021), https://doi.org/10.3847/1538-4357/abf560,
+find that ocean overburden in the range 0.1–1 GPa can strongly limit
+volatile exsolution, depending on melt composition. The Aethel candidate
+has uniform water-equivalent depth 37.8619 km and seafloor pressure
+0.185272 GPa (including atmospheric pressure), calculated using the
+existing constant-gravity planet metrics. This is not a prediction
+of zero outgassing.
+
+```bash
+python -m irrimphysics volcanic-pressure --scenario scenarios/aethel/physical.yaml \
+  --event /path/to/volcanic-event.json --output outputs/aethel/volcanic-pressure.json
+```
+
+Reuse the same VolcGases eruption event structure as reservoir-evolution;
+the pressure is derived independently at the exposed surface and the
+base of the water/ice layer. Other supplied eruption inputs remain fixed.
+Return each native gas flux and its pressure sensitivity, without
+generating reservoir transfers. Qualified ocean transport, mineralogy,
+melt production and tectonic assumptions are required before advancing
+a long-term carbon cycle. Investigate the published coupled
+Oxygen-False-Positives/PACMAN model (https://github.com/joshuakt/Oxygen-False-Positives)
+for the waterworld endmember; ExoCcycleGeo
+(https://github.com/MarcNeveu/ExoCcycleGeo) integrates MELTS with PHREEQC
+for geochemical carbon cycling. Neither should be extrapolated to Aethel
+without checking calibration and the MESA stellar forcing interface.

@@ -60,3 +60,44 @@ def native_provenance() -> dict:
     return {"wrapper": file_provenance(Path(functions.__file__)),
             "native_library": file_provenance(Path(functions.libvolcgases._name)),
             "runtime": python_provenance()}
+
+
+def eruption_pressure_screen(cfg) -> dict:
+    """Use the shared hydrostatic candidate rather than assume Earth pressure."""
+    from irrimphysics.physics.planet import planet_metrics
+
+    metrics = planet_metrics(cfg)
+    surface = cfg.atmosphere.surface_pressure_bar
+    return {"surface_pressure_bar": surface,
+            "uniform_water_depth_m": metrics.water_depth_m,
+            "seafloor_pressure_bar": surface + metrics.basal_water_pressure_pa / 1e5}
+
+
+def compare_eruption_pressures(cfg, event: dict) -> dict:
+    """Isolate the pressure effect with unchanged supplied magma conditions.
+
+    Neither endpoint is assumed to represent actual volcanism on the planet.
+    Seafloor gas exsolution is not atmospheric injection.
+    """
+    pressures = eruption_pressure_screen(cfg)
+    results = {}
+    for label, key in (("surface", "surface_pressure_bar"),
+                       ("seafloor", "seafloor_pressure_bar")):
+        result = volcanic_transfers({**event, "pressure_bar": pressures[key]})
+        # These are comparative calculations, never ledger transfers.
+        results[label] = {k: v for k, v in result.items() if k != "transfers"}
+    ratios = {}
+    for gas in GASES:
+        surface = results["surface"]["gas_mol_s"][gas]
+        floor = results["seafloor"]["gas_mol_s"][gas]
+        ratios[gas] = floor / surface if surface > 0 else None
+    return {"scenario": cfg.name, "pressures": pressures, "cases": results,
+            "seafloor_to_surface_gas_flux_ratio": ratios,
+            "engine": native_provenance(),
+            "limitations": [
+                "Uniform water/ice layer and constant gravity; replace with qualified interior pressure profile when available.",
+                "Identical supplied temperature, absolute oxygen fugacity, composition and magma production isolate pressure sensitivity.",
+                "Etna-like melt solubility model; native calibration at the supplied pressure needs qualification.",
+                "Exsolution at the seafloor is not flux to the atmosphere; ocean chemistry and transport mediate delivery.",
+                "No melt-production, tectonic or climate feedback is inferred.",
+            ]}
