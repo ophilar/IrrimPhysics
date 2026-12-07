@@ -30,11 +30,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [base, visualization, rebound, water, carbonate, thermochemistry]
-    env:
-      PROFILE: ${{ matrix.profile }}
-      PYTHONPATH: src
-      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+        include:
+          - profile: base
+          - profile: visualization
+          - profile: rebound
+          - profile: water
+          - profile: carbonate
+          - profile: thermochemistry
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -48,42 +50,39 @@ jobs:
           "$RUNNER_TEMP/audit-env/bin/python" -m pip install --require-hashes --only-binary=:all: -r locks/audit-3.12.txt
           "$RUNNER_TEMP/audit-env/bin/python" -m pip check
           "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/audit-3.12.txt
-      - name: Resolve candidate dependency lock or use reviewed lock
+      - name: Resolve candidate or use reviewed lock
+        env:
+          PROFILE: ${{ matrix.profile }}
         run: |
-          mkdir -p "$RUNNER_TEMP/locks"
+          mkdir -p lock-results
           LOCK="locks/$PROFILE-3.12.txt"
           if [[ -f "$LOCK" ]]; then
-            cp "$LOCK" "$RUNNER_TEMP/locks/"
+            cp "$LOCK" lock-results/
           else
-            python scripts/resolve_dependency_lock.py "$PROFILE" "$RUNNER_TEMP/locks/$PROFILE-3.12.txt"
+            python scripts/resolve_dependency_lock.py "$PROFILE" "lock-results/$PROFILE-3.12.txt"
           fi
       - name: Audit and install exact wheels
+        env:
+          PROFILE: ${{ matrix.profile }}
         run: |
-          LOCK="$RUNNER_TEMP/locks/$PROFILE-3.12.txt"
+          LOCK="lock-results/$PROFILE-3.12.txt"
           "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r "$LOCK"
           python -m pip install --require-hashes --only-binary=:all: -r "$LOCK"
           python -m pip check
+      - name: Static analysis and shell syntax
+        if: matrix.profile == 'base'
+        run: |
+          "$RUNNER_TEMP/audit-env/bin/python" -m bandit -r src scripts -ll
+          for script in scripts/*.sh; do bash -n "$script"; done
       - name: Run regression tests
+        if: always()
+        env:
+          PYTHONPATH: src
         run: python -m pytest -q
-      - name: Retain candidate lock for review
+      - name: Retain lock for review
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: lock-${{ matrix.profile }}
-          path: ${{ runner.temp }}/locks/*.txt
+          path: lock-results/
           if-no-files-found: warn
-  static:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: '3.12'
-      - run: python -m pip install --require-hashes --only-binary=:all: -r locks/audit-3.12.txt
-      - name: Static analysis
-        run: python -m bandit -r src scripts -ll
-      - name: Shell syntax
-        run: for script in scripts/*.sh; do bash -n "$script"; done
