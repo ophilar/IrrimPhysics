@@ -34,7 +34,7 @@ def phase_balance(values: dict, expected: dict, *, relative: float, absolute_mol
     return report
 
 
-def build_case(state: dict) -> tuple[str, list[str]]:
+def build_case(state: dict, *, target_pressure_atm: float | None = None) -> tuple[str, list[str]]:
     """Construct one batch reaction, with no open gas or mineral boundary."""
     def number(name, *, positive=False):
         x = float(state[name])
@@ -72,11 +72,20 @@ def build_case(state: dict) -> tuple[str, list[str]]:
              f"    pH {ph:.17g}", f"    pe {pe:.17g}", "    units mol/kgw",
              f"    -water {water:.17g}"]
     lines.extend(f"    {k} {v:.17g}" for k,v in aqueous.items())
-    lines.extend(["GAS_PHASE 1", "    -fixed_volume", f"    -volume {volume:.17g}",
-                  f"    -temperature {temp:.17g}"])
+    lines.append("GAS_PHASE 1")
+    if target_pressure_atm is None:
+        lines.append("    -fixed_volume")
+    else:
+        if not isfinite(target_pressure_atm) or target_pressure_atm <= 0:
+            raise ValueError("Require positive finite target pressure")
+        lines.extend(["    -fixed_pressure", f"    -pressure {target_pressure_atm:.17g}"])
+    lines.extend([f"    -volume {volume:.17g}", f"    -temperature {temp:.17g}"])
     lines.extend(f"    {k} {v:.17g}" for k,v in gas.items())
     lines.append("EQUILIBRIUM_PHASES 1")
     lines.extend(f"    {k} 0 {v:.17g}" for k,v in solid.items())
+    if target_pressure_atm is not None:
+        # Change the aqueous pressure in the reaction, not the initial solution.
+        lines.extend(["REACTION_PRESSURE 1", f"    {target_pressure_atm:.17g}"])
     columns = ["gas_pressure_atm", "water_kg", "ph_final"]
     basic = ['PUNCH GAS_P, TOT("water"), -LA("H+")']
     for e in sorted(expected):
@@ -101,8 +110,9 @@ def build_case(state: dict) -> tuple[str, list[str]]:
     return "\n".join(lines)+"\n", columns
 
 
-def run_closed_parcel(state: dict, *, executable: Path, database: Path, output: Path) -> dict:
-    case_text, columns = build_case(state)
+def run_closed_parcel(state: dict, *, executable: Path, database: Path, output: Path,
+                      target_pressure_atm: float | None = None) -> dict:
+    case_text, columns = build_case(state, target_pressure_atm=target_pressure_atm)
     expected = {e: float(v) for e,v in state["expected_element_mol"].items()}
     relative = float(state["element_relative_tolerance"])
     absolute = float(state["element_absolute_tolerance_mol"])
@@ -121,10 +131,11 @@ def run_closed_parcel(state: dict, *, executable: Path, database: Path, output: 
     balance = phase_balance(values, expected, relative=relative, absolute_mol=absolute)
     if values["gas_pressure_atm"] <= 0 or values["water_kg"] <= 0:
         raise ValueError("Require a surviving gas and aqueous phase")
-    report = {"state": state, "native": file_provenance(output/"native/summary.json"),
+    report = {"state": state, "target_pressure_atm": target_pressure_atm,
+              "native": file_provenance(output/"native/summary.json"),
               "element_balance": balance, "gas_pressure_atm": values["gas_pressure_atm"],
               "water_kg": values["water_kg"], "ph_final": values["ph_final"],
-              "limitations": ["Closed finite laboratory-style fixed-volume parcel, not a global atmosphere.",
+              "limitations": ["Closed finite chemical parcel with fixed volume or explicitly imposed equilibrium pressure.",
                               "Only independently supplied elemental budgets are certified numerically.",
                               "Native database defines activity and gas EOS; independently qualify P/T and phases.",
                               "Initial pH/pe and gas partial pressures define a native initialization, not arbitrary bulk equilibrium.",

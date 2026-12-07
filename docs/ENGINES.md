@@ -961,3 +961,23 @@ This is a necessary consistency gate, not a planetary equilibrium
 root solve. The resulting candidate ledger is reported, not applied;
 a qualified spatial geometry and atmospheric/ocean coupling are
 required before using it in evolution.
+
+### Hydrostatic equilibrium iteration
+
+`python -m irrimphysics solve-planetary-parcel --state <parcel.json> --ledger <ledger.json> --plan <plan.json> --executable <phreeqc> --database <database.dat> --output <fresh-dir>`
+
+Use the existing parcel and qualification inputs, plus pressure_bracket_pa
+(two positive limits) and max_evaluations. Native PHREEQC fixed-pressure
+gas-phase and REACTION_PRESSURE evaluate gas–aqueous–mineral equilibrium
+at each trial pressure. Keep initial gas partial pressures, initial volume,
+temperature and initial aqueous pressure unchanged; native initialization
+uses the initial partial pressures and EOS independently of the target
+pressure (upstream tidy.cpp, reaction_pressure_gas regression).
+Independently check the complete elemental budget at every trial.
+Solve the log pressure residual using bracketed Brent root finding,
+then require final hydrostatic closure. Store per-trial evidence and
+a candidate redistribution, without mutating the canonical ledger.
+A surviving gas and water phase is required; a bracket crossing phase
+disappearance is not supported. This is a fixed-temperature replicated
+parcel model, not a global circulation or stability solution. Native
+execution remains a qualification gate.

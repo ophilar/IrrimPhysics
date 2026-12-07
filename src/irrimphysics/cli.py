@@ -211,6 +211,11 @@ def main() -> None:
     for name in ("parcel", "ledger", "plan", "output"):
         planetary_parcel.add_argument("--" + name, type=Path, required=True)
 
+    pressure_solve = sub.add_parser("solve-planetary-parcel", help="Iterate finite parcel chemistry to hydrostatic pressure closure")
+    pressure_solve.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    for name in ("state", "ledger", "plan", "executable", "database", "output"):
+        pressure_solve.add_argument("--" + name, type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "closed-parcel":
@@ -484,6 +489,18 @@ def main() -> None:
                               max_iterations=args.max_iterations, relaxation=args.relaxation,
                               tolerances=json.loads(args.tolerances.read_text(encoding="utf-8")))
         print(json.dumps({"converged": result["converged"], "iterations": len(result["history"]),
+                          "output": str(args.output)}, indent=2))
+        return
+
+    if args.command == "solve-planetary-parcel":
+        from irrimphysics.engines.planetary_pressure import solve_planetary_parcel
+
+        result = solve_planetary_parcel(cfg,
+            json.loads(args.state.read_text(encoding="utf-8")),
+            json.loads(args.ledger.read_text(encoding="utf-8")),
+            json.loads(args.plan.read_text(encoding="utf-8")),
+            executable=args.executable, database=args.database, output=args.output)
+        print(json.dumps({"complete": result["complete"], "target_pressure_pa": result["target_pressure_pa"],
                           "output": str(args.output)}, indent=2))
         return
 

@@ -11,15 +11,15 @@ PHASE_NAMES = ("gas", "aqueous", "solid")
 PA_PER_ATM = 101325.0
 
 
-def reconcile_phases(parcel, inventory, *, reservoirs, molar_masses, copies,
-                     gravity, area, element_rtol, pressure_rtol):
+def project_phases(parcel, inventory, *, reservoirs, molar_masses, copies,
+                   gravity, area, element_rtol):
     """Compare a replicated surface parcel to an independent ledger snapshot."""
     if (set(reservoirs) != set(PHASE_NAMES) or reservoirs["gas"] != "atmosphere"
             or len(set(reservoirs.values())) != 3 or "space" in reservoirs.values()
             or not set(reservoirs.values()).issubset(inventory)):
         raise ValueError("Require distinct atmospheric, aqueous and solid reservoirs")
     if (not all(isfinite(x) and x > 0 for x in (copies,gravity,area))
-            or not all(isfinite(x) and 0 < x < 1 for x in (element_rtol,pressure_rtol))):
+            or not isfinite(element_rtol) or not 0 < element_rtol < 1):
         raise ValueError("Invalid scaling, gravity, area or tolerance")
     elements = set(inventory["atmosphere"])
     if (not elements or set(molar_masses) != elements
@@ -50,8 +50,6 @@ def reconcile_phases(parcel, inventory, *, reservoirs, molar_masses, copies,
     if not all(isfinite(x) and x > 0 for x in (hydro,native)):
         raise ValueError("Require positive finite atmospheric pressure")
     pressure_residual = abs(native-hydro)/hydro
-    if pressure_residual > pressure_rtol:
-        raise ValueError("Chemical headspace pressure does not match hydrostatic column")
     return {"candidate_inventory_kg": {**inventory,**candidate},
             "redistribution_kg": {r:{e:candidate[r][e]-inventory[r][e] for e in elements}
                                   for r in candidate},
@@ -60,7 +58,19 @@ def reconcile_phases(parcel, inventory, *, reservoirs, molar_masses, copies,
             "pressure_relative_residual":pressure_residual}
 
 
-def qualify_parcel(cfg, parcel, ledger, plan):
+def require_pressure_match(result, pressure_rtol):
+    if not isfinite(pressure_rtol) or not 0 < pressure_rtol < 1:
+        raise ValueError("Invalid pressure tolerance")
+    if result["pressure_relative_residual"] > pressure_rtol:
+        raise ValueError("Chemical headspace pressure does not match hydrostatic column")
+    return result
+
+
+def reconcile_phases(parcel, inventory, *, pressure_rtol, **kwargs):
+    return require_pressure_match(project_phases(parcel, inventory, **kwargs), pressure_rtol)
+
+
+def parcel_projection(cfg, parcel, ledger, plan):
     age = float(plan["age_yr"])
     nodes = [node for node in ledger["history"] if node["age_yr"] == age]
     if not isfinite(age) or age < 0 or len(nodes) != 1:
@@ -77,13 +87,17 @@ def qualify_parcel(cfg, parcel, ledger, plan):
         for e,v in totals.items()
     ):
         raise ValueError("Ledger snapshot violates initial elemental totals")
-    result = reconcile_phases(parcel,inventory,reservoirs=plan["reservoirs"],
+    result = project_phases(parcel,inventory,reservoirs=plan["reservoirs"],
         molar_masses=plan["element_molar_mass_kg_mol"],copies=area/patch,
-        gravity=planet_metrics(cfg).gravity_m_s2,area=area,element_rtol=tol,
-        pressure_rtol=float(plan["pressure_relative_tolerance"]))
+        gravity=planet_metrics(cfg).gravity_m_s2,area=area,element_rtol=tol)
     return {**result,"scenario":cfg.name,"age_yr":age,"plan":plan,"parcel_copies":area/patch,
             "limitations":["Conditional identical surface parcels and constant gravity.",
                            "Pressure match is necessary, not proof of global equilibrium.",
                            "Molar masses must match the native database and ledger convention.",
                            "Reports a candidate redistribution; the authoritative ledger is unchanged.",
                            "No depth-dependent ocean chemistry, transport or climate feedback solved."]}
+
+
+def qualify_parcel(cfg, parcel, ledger, plan):
+    return require_pressure_match(parcel_projection(cfg, parcel, ledger, plan),
+                                  float(plan["pressure_relative_tolerance"]))
