@@ -148,8 +148,24 @@ def main() -> None:
     partition.add_argument("--config", type=Path, required=True)
     partition.add_argument("--output", type=Path, required=True)
 
+    geochem = sub.add_parser("phreeqc-reaction", help="Run native aqueous geochemical reaction case")
+    for name in ("executable", "database", "case", "output"):
+        geochem.add_argument("--" + name, type=Path, required=True)
+    geochem.add_argument("--selected-name", required=True)
+    geochem.add_argument("--columns", nargs="+", required=True)
+    geochem.add_argument("--reference", type=Path)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "phreeqc-reaction":
+        from irrimphysics.engines.phreeqc import run_reaction
+
+        result = run_reaction(executable=args.executable, database=args.database,
+                              case=args.case, selected_name=args.selected_name,
+                              columns=args.columns, output=args.output, reference=args.reference)
+        print(json.dumps({"output": str(args.output), "final": result["history"][-1],
+                          "reference_difference": result.get("peak_absolute_reference_difference")}, indent=2))
+        return
     if args.command == "proteus-partitions":
         from irrimphysics.engines.proteus_partition import inspect_partition_history
 

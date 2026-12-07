@@ -585,3 +585,35 @@ Long-term interior/climate alternatives:
   is the next candidate for aqueous water-rock equilibrium and kinetics.
   Appropriate brine composition, mineralogy, pressure/temperature and
   reactive transport assumptions must be specified.
+
+### Aqueous ocean–rock chemistry
+
+Use PHREEQC 3 (USGS, https://www.usgs.gov/software/phreeqc-version-3).
+Latest published release checked: 3.9.0-17591 (2026-05-14).
+Current upstream master checked: 5cf6b6e0af74807dc08df6d113388ba5bc40cf83
+(2026-11-22), https://github.com/phreeqc-dev/phreeqc3.
+The native Example 5 oxidizes pyrite with calcite, goethite, gypsum
+and an imposed CO2 partial pressure; it is an open-reservoir reference,
+not a closed ocean carbon cycle.
+See https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-67.htm.
+
+```bash
+python -m irrimphysics phreeqc-reaction --executable /path/to/phreeqc \
+  --database /path/to/phreeqc3/database/phreeqc.dat \
+  --case /path/to/phreeqc3/examples/ex5 --selected-name ex5.sel \
+  --columns pH calcite 'CO2(g)' gypsum si_Gypsum \
+  --reference /path/to/phreeqc3/examples/ex5.sel --output outputs/phreeqc/ex5-01
+```
+
+Native input, database, executable and output hashes are retained.
+Compare reaction steps against the upstream selected output; report
+maximum absolute differences in native units, without inventing a
+qualification tolerance. The committed upstream reference may predate
+database changes. Aethel can use the same runner with an independently
+specified self-contained native input (including solution chemistry,
+pressure, temperature, mineral inventory and reaction conditions).
+Include selected-output simulation, state and step headings.
+Only reaction rows are interpreted; other PHREEQC simulation modes
+require explicit adapters. Do not convert open-system mineral or gas
+equilibria into the conservative reservoir ledger without establishing
+finite reactant amounts, stoichiometry and physical reaction rates.
