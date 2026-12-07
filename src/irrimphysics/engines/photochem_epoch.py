@@ -37,6 +37,24 @@ def particle_profiles(radii: dict, names: list[str], size: int) -> dict:
 def run_epoch(cfg, root: Path, *, epoch_index: int, settings: Path, mechanism: Path,
               spectrum: Path, column: Path, radii: Path, species: list[str],
               spectrum_source: str, column_source: str, output: Path) -> dict:
+    from irrimphysics.physics.epochs import select_physical_epochs
+    from irrimphysics.physics.stellar import load_mesa_history
+
+    epochs = select_physical_epochs(load_mesa_history(cfg, root), cfg.climate.epoch_flux_targets_earth,
+                                    deduplication_years=cfg.climate.epoch_deduplication_years)
+    if not 0 <= epoch_index < len(epochs):
+        raise ValueError("Epoch index outside current stellar history")
+    return run_column(cfg, root, epoch=epochs[epoch_index], settings=settings, mechanism=mechanism,
+                      spectrum=spectrum, column=column, radii=radii, species=species,
+                      spectrum_source=spectrum_source, column_source=column_source, output=output,
+                      epoch_index=epoch_index)
+
+
+def run_column(cfg, root: Path, *, epoch: dict, settings: Path, mechanism: Path,
+               spectrum: Path, column: Path, radii: Path, species: list[str] | None,
+               spectrum_source: str, column_source: str, output: Path,
+               epoch_index: int | None = None, boundary_vmr: dict | None = None,
+               escape_tolerances: dict | None = None) -> dict:
     import photochem
     from photochem import EvoAtmosphere
     from photochem.utils.stars import energy_in_spectrum
@@ -46,17 +64,11 @@ def run_epoch(cfg, root: Path, *, epoch_index: int, settings: Path, mechanism: P
     from irrimphysics.constants import M_EARTH, R_EARTH, S0
     from irrimphysics.engines.photochem_reference import validate_column, summarize_atmosphere
     from irrimphysics.io import write_json
-    from irrimphysics.physics.epochs import select_physical_epochs
-    from irrimphysics.physics.stellar import load_mesa_history
     from irrimphysics.provenance import file_provenance, python_provenance
 
-    epochs = select_physical_epochs(load_mesa_history(cfg, root), cfg.climate.epoch_flux_targets_earth,
-                                    deduplication_years=cfg.climate.epoch_deduplication_years)
-    if not 0 <= epoch_index < len(epochs):
-        raise ValueError("Epoch index outside current stellar history")
-    if not species or len(set(species)) != len(species) or not spectrum_source.strip() or not column_source.strip():
+    if ((species is not None and (not species or len(set(species)) != len(species)))
+            or not spectrum_source.strip() or not column_source.strip()):
         raise ValueError("Specify distinct gas species and both input sources")
-    epoch = epochs[epoch_index]
     w, f = read_spectrum(spectrum)
     incident = float(energy_in_spectrum(w, f))
     expected = S0 * float(epoch["irradiance_earth"])
@@ -67,6 +79,10 @@ def run_epoch(cfg, root: Path, *, epoch_index: int, settings: Path, mechanism: P
     native = yaml.safe_load(settings.read_text(encoding="utf-8"))
     native["planet"]["planet-mass"] = cfg.planet.mass_earth * M_EARTH * 1e3
     native["planet"]["planet-radius"] = cfg.planet.radius_earth * R_EARTH * 1e2
+    if boundary_vmr is not None:
+        from irrimphysics.engines.photochem_profile import reconcile_fixed_pressures
+
+        reconcile_fixed_pressures(native, boundary_vmr, float(p[0]))
     water = native["planet"].get("water", {})
     tropopause = -1.0
     if water.get("gas-rainout", False):
@@ -92,7 +108,10 @@ def run_epoch(cfg, root: Path, *, epoch_index: int, settings: Path, mechanism: P
     write_json(output / "manifest.json", manifest)
     pc = EvoAtmosphere(mechanism_file=str(mechanism.resolve()), settings_file=str(derived),
                        flux_file=str(spectrum.resolve()))
-    if not set(species).issubset(pc.dat.species_names[pc.dat.np:pc.dat.nsp]):
+    native_gases = list(pc.dat.species_names[pc.dat.np:pc.dat.nsp])
+    if species is None:
+        species = native_gases
+    if not set(species).issubset(native_gases):
         raise ValueError("Requested output species absent from native gas network")
     particles = particle_profiles(json.loads(radii.read_text(encoding="utf-8")),
                                   pc.dat.species_names[:pc.dat.np], p.size)
@@ -100,7 +119,8 @@ def run_epoch(cfg, root: Path, *, epoch_index: int, settings: Path, mechanism: P
                                persistent=True, tropopause_pressure=tropopause, target_pressure=p[-1])
     if not pc.find_steady_state():
         raise RuntimeError("Photochem epoch failed to reach steady state")
-    result = {**manifest, **summarize_atmosphere(pc.mole_fraction_dict(), float(pc.wrk.tn), species=species),
+    solved = pc.mole_fraction_dict()
+    result = {**manifest, **summarize_atmosphere(solved, float(pc.wrk.tn), species=species),
               "converged": True, "limitations": [
                   "Native chemistry at fixed supplied pressure-temperature-diffusion profile; no climate feedback.",
                   "Spectrum normalization and boundary chemistry are supplied physical assumptions, not inferred from MESA.",
@@ -108,5 +128,17 @@ def run_epoch(cfg, root: Path, *, epoch_index: int, settings: Path, mechanism: P
     state = output / "atmosphere.h5"
     pc.model_state().save_to_h5(state)
     result["state"] = file_provenance(state)
+    if escape_tolerances is not None:
+        from irrimphysics.engines.photochem_profile import export_escape_profile
+
+        if boundary_vmr is None:
+            raise ValueError("Escape export requires the qualified climate boundary")
+        result["escape_profile"] = export_escape_profile(
+            output / "escape_profile.csv", solved=solved, gases=native_gases,
+            eddy_cm2_s=pc.var.edd, bottom_cm=float(pc.var.bottom_atmos),
+            radius_m=cfg.planet.radius_earth * R_EARTH,
+            surface_pressure_bar=float(pc.wrk.surface_pressure),
+            expected_pressure_pa=float(p[0])/10, expected_temperature_k=float(t[0]),
+            expected_vmr=boundary_vmr, tolerances=escape_tolerances)
     write_json(output / "summary.json", result)
     return result

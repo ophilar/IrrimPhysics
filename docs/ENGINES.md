@@ -846,3 +846,26 @@ native flags must be reviewed. The AGNI column is not a thermosphere;
 chemistry, exobase temperatures and the native extension require
 independent physical validation. No full photochemistry–escape
 feedback or independent thermosphere solution is implied.
+
+### Photochemical escape bridge
+
+Carbon feedback supports escape.mode="zephyrus_photochem", with the
+zephyrus_agni inputs and an additional photochem object: settings,
+mechanism, radii (native file paths), spectra (nonoverlapping
+start_age_yr-inclusive/end_age_yr-exclusive intervals containing path
+and source), boundary_tolerances (pressure_relative, temperature_k,
+vmr_absolute). The spectra are explicitly held constant per supplied
+interval; their accuracy and resolution are independent assumptions.
+Reuse the existing Photochem epoch runner at arbitrary adaptive ages.
+Native fixed-pressure lower boundaries are reconciled to the evolved
+climate mixture before initialization; extra fixed-pressure species
+or missing positive climate gases stop execution. Preserve other
+explicitly supplied reaction and boundary settings. Export the entire
+native gas network (not condensed particles), converting dyn/cm² to Pa,
+cm to m and cm²/s to m²/s. The native column surface_pressure is in bar.
+The deepest cell must agree with the climate within declared tolerances.
+ZEPHYRUS receives the actual solved column and its own upper extension.
+This is sequential chemistry and escape, not a simultaneous
+radiation–photochemistry–thermosphere or multi-element balance solve.
+A chemistry mechanism whose species names cannot be parsed by
+ZEPHYRUS requires explicit scientific mapping, not silent deletion.

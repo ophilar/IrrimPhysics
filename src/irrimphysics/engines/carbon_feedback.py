@@ -106,7 +106,7 @@ def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape, *, ou
             raise ValueError("Require exactly one qualified escape profile at the current step age")
         entry = matching[0]
         column = None
-    elif escape["mode"] == "zephyrus_agni":
+    elif escape["mode"] in ("zephyrus_agni", "zephyrus_photochem"):
         from irrimphysics.engines.agni_column import export_column
 
         native = Path(snapshot["native_output"]["path"])
@@ -120,10 +120,31 @@ def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape, *, ou
                  "equilibrium_temperature_k": escape["equilibrium_temperature_k"],
                  "opacity_m2_kg": escape["opacity_m2_kg"]}
     else:
-        raise ValueError("Specify prescribed, zephyrus or zephyrus_agni escape mode")
+        raise ValueError("Specify prescribed, zephyrus, zephyrus_agni or zephyrus_photochem")
     gas = partition["atmosphere"]
     evolved = cfg.model_copy(deep=True)
     evolved.atmosphere.surface_pressure_bar = gas["pressure_pa"]/1e5
+    chemistry = None
+    if escape["mode"] == "zephyrus_photochem":
+        from irrimphysics.engines.photochem_epoch import run_column
+
+        pc = escape["photochem"]
+        # Spectrum selection must cover each adaptive epoch without a silent fallback.
+        spectra = [s for s in pc["spectra"] if float(s["start_age_yr"]) <= epoch["age_yr"] < float(s["end_age_yr"])]
+        if len(spectra) != 1:
+            raise ValueError("Require exactly one explicit spectrum interval for the adaptive epoch")
+        spectrum = spectra[0]
+        chemistry = run_column(evolved, Path.cwd(), epoch=epoch,
+                               settings=Path(pc["settings"]), mechanism=Path(pc["mechanism"]),
+                               spectrum=Path(spectrum["path"]),
+                               column=Path(column["photochem_column"]["path"]), radii=Path(pc["radii"]),
+                               species=None, spectrum_source=spectrum["source"],
+                               column_source="Current converged AGNI climate",
+                               output=output / "photochem",
+                               boundary_vmr=candidate_vmr(state, gas["co2_vmr"]),
+                               escape_tolerances=pc["boundary_tolerances"])
+        entry["path"] = chemistry["escape_profile"]["file"]["path"]
+        entry["source"] = "Converged AGNI and Photochem column; native ZEPHYRUS upper extension"
     result = dispatch_epoch(evolved, stellar, age_yr=epoch["age_yr"],
         profile_path=Path(entry["path"]), xuv_path=Path(escape["xuv_path"]),
         settings_path=Path(escape["settings_path"]), profile_source=entry["source"],
@@ -138,6 +159,8 @@ def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape, *, ou
         raise ValueError(f"Unreviewed native escape flags: {sorted(unreviewed)}")
     if column is not None:
         result["agni_column"] = column
+    if chemistry is not None:
+        result["photochem_summary"] = file_provenance(output / "photochem/summary.json")
     return float(result["element_escape_kg_s"].get("C", 0.0)), result
 
 
