@@ -88,15 +88,18 @@ def bounded_step(inventory, ocean, transfers, *, age, stop, max_step_yr,
     if end-age > limit:
         from math import nextafter
         end = nextafter(end, age)
-    if end <= age:
-        raise ValueError("Time step below floating-point age resolution")
+    if end <= age or end-age < min(min_step_yr, stop-age):
+        raise ValueError("Time step below declared or floating-point age resolution")
     return end
 
 
 def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape):
     """Native escape only for a profile independently supplied at this exact age."""
     if escape["mode"] == "prescribed":
-        return float(escape["carbon_kg_s"]), {"mode": "prescribed", "source": escape["source"]}
+        rate = float(escape["carbon_kg_s"])
+        if not isfinite(rate) or rate < 0 or not escape["source"].strip():
+            raise ValueError("Require finite prescribed escape rate and source")
+        return rate, {"mode": "prescribed", "source": escape["source"]}
     if escape["mode"] != "zephyrus":
         raise ValueError("Specify prescribed or zephyrus escape mode")
     matching = [p for p in escape["profiles"] if float(p["age_yr"]) == epoch["age_yr"]]
@@ -143,7 +146,7 @@ def run_feedback(cfg, epochs: list[dict], plan: dict, *, stellar, root: Path, ju
             index = entry["epoch_index"]
             if type(index) is not int or not 0 <= index < len(epochs):
                 raise ValueError("Invalid selected physical epoch index")
-            epoch = epochs[index]
+            epoch = {**epochs[index], **asdict(sample_stellar_state(stellar, float(epochs[index]["age_yr"])))}
         if selected and epoch["age_yr"] <= selected[-1]["age_yr"]:
             raise ValueError("Epoch ages must strictly increase")
         selected.append(epoch)
@@ -169,7 +172,7 @@ def run_feedback(cfg, epochs: list[dict], plan: dict, *, stellar, root: Path, ju
               "limitations": ["Carbon-only quasi-static explicit feedback with piecewise-constant rates.",
                               "Water, oxygen, nitrogen, alkalinity, tectonics and magma production are prescribed.",
                               "Volcanic carbon delivered to the fluid reservoir is conditional on supplied transport and oxidation assumptions.",
-                              Escape is prescribed or native ZEPHYRUS with explicitly matched profiles; no automatic thermosphere generation.",
+                              "Escape is prescribed or native ZEPHYRUS with explicitly matched profiles; no automatic thermosphere generation.",
                               "Ocean and atmospheric carbon are equilibrated before each transfer interval; oxygen and hydrogen balances are outside this model.",
                               "Require time-step refinement and native scientific qualification before promotion."]}
     write_json(output / "summary.json", report)
