@@ -33,9 +33,13 @@ jobs:
           fi
       - name: Verify Rust advisory database
         run: bash scripts/audit_spiroid.sh vendor/spiroid/Cargo.lock
-      - name: Compile and test audited dependency closure
-        run: |
-          cargo test --locked --manifest-path vendor/spiroid/Cargo.toml
+      - name: Compile audited dependency closure
+        run: cargo build --locked --manifest-path vendor/spiroid/Cargo.toml
+      - name: Verify admitted lock is byte-identical
+        if: hashFiles('locks/spiroid-Cargo.lock') != ''
+        run: cmp locks/spiroid-Cargo.lock vendor/spiroid/Cargo.lock
+      - name: Run upstream scientific regression suite (qualification)
+        run: cargo test --locked --manifest-path vendor/spiroid/Cargo.toml
       - name: Export candidate for review
         if: always()
         run: |
