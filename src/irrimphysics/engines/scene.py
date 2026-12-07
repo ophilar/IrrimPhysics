@@ -9,7 +9,7 @@ from irrimphysics.provenance import file_provenance
 
 
 def export_planet_scene(scenario, epoch, profile, optics, output, *, agni_native=None,
-                        radial_cells=None, max_radial_error=None):
+                        radial_cells=None, max_radial_error=None, gas_optics=None):
     """Bind the simulated scenario radius and explicitly supplied optical state.
 
     Spectral gas optics and particle densities are inputs, never inferred from
@@ -24,6 +24,17 @@ def export_planet_scene(scenario, epoch, profile, optics, output, *, agni_native
         raise ValueError("Require the canonical DustPhysics aerosol optics contract")
     radius = cfg.planet.radius_earth*R_EARTH
     native_geometry = None
+    gas_evidence = None
+    if gas_optics is not None:
+        if agni_native is None:
+            raise ValueError("Gas provider data requires the exact native AGNI file")
+        from irrimphysics.engines.gas_optics import load_gas_optics
+        rows, gas_evidence = load_gas_optics(gas_optics,agni_native,
+                            [row["wavelength_m"] for row in state["spectral"]])
+        for illumination, gas in zip(state["spectral"],rows,strict=True):
+            if set(illumination)!={"wavelength_m","surface_reflectance","stellar_irradiance_w_m2_m"}:
+                raise ValueError("Provider mode requires separate illumination/surface fields only")
+            illumination.update(gas)
     if agni_native is not None:
         state, native_geometry = native_agni_profile(state, Path(agni_native), radius=radius,
                     radial_cells=radial_cells, max_radial_error=max_radial_error)
@@ -52,6 +63,8 @@ def export_planet_scene(scenario, epoch, profile, optics, output, *, agni_native
               "epoch":json.loads(epoch.read_text(encoding="utf-8"))}
     if native_geometry is not None:
         report["provenance"]["agni_radial_remap"] = native_geometry
+    if gas_evidence is not None:
+        report["provenance"]["gas_optics"] = gas_evidence
     with output.open("x",encoding="utf-8") as stream:
         json.dump(report,stream,indent=2,allow_nan=False)
     return report
