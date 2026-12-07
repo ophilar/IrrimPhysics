@@ -1,0 +1,50 @@
+name: AGNI lock candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/agni_data.py
+      - .github/workflows/agni-lock-candidates.yml
+permissions:
+  contents: read
+jobs:
+  julia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      JULIA_PKG_PRECOMPILE_AUTO: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: git submodule update --init vendor/agni
+      - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687
+        with:
+          version: '1.13.4'
+      - name: Resolve Julia manifest candidate
+        run: |
+          export JULIA_DEPOT_PATH="$RUNNER_TEMP/julia-depot"
+          julia --startup-file=no --project=vendor/agni -e 'using Pkg; Pkg.instantiate(;allow_build=false,allow_autoprecomp=false)'
+          test -s vendor/agni/Manifest.toml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: agni-julia-manifest
+          path: vendor/agni/Manifest.toml
+          if-no-files-found: error
+  data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - run: python scripts/agni_data.py --candidate candidate/agni-data.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: agni-data-lock
+          path: candidate/agni-data.json
+          if-no-files-found: error
