@@ -3,15 +3,19 @@ from __future__ import annotations
 import hashlib
 import platform
 import subprocess
+import shutil
 import sys
 from importlib.metadata import distributions
 from pathlib import Path
 
 
 def _git(args: list[str], cwd: Path) -> str | None:
+    git = shutil.which("git")
+    if git is None:
+        return None
     try:
         return subprocess.check_output(
-            ["git", *args], cwd=cwd, text=True, stderr=subprocess.DEVNULL
+            [str(Path(git).resolve(strict=True)), *args], cwd=cwd, text=True, stderr=subprocess.DEVNULL, timeout=30
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         return None

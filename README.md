@@ -25,7 +25,7 @@ not authoritative inputs.
 
 ## Current physical pipeline
 
-1. MESA stellar track from the latest tracked spiroid source.
+1. MESA stellar track from the recorded spiroid source.
 2. Adiabatic orbital response to isotropic stellar mass loss.
 3. VPLanet `RadHeat + ThermInt` interior evolution.
 4. Conductive buried-ocean/ice screening coupled to stellar and geothermal history.
@@ -44,8 +44,7 @@ labelled screens rather than replacements for higher-fidelity engines.
 
 ## Local Windows 11 execution
 
-Simulation development is local, not GitHub Actions. GitHub workflows are
-manual-only regression/debug tools.
+Simulation development is local, not GitHub Actions. Simulation workflows are manual regression/debug tools; security checks run automatically.
 
 Use WSL2/Ubuntu for the scientific stack.
 
@@ -68,7 +67,7 @@ Other modes:
 .\scripts\run_aethel.ps1 -Climate agni
 ```
 
-The runner updates every submodule to its latest tracked upstream branch, creates an
+The runner checks out the committed submodule revisions, creates an
 isolated `.venv`, installs current dependencies, runs tests and preflight checks,
 then executes the forward pipeline and plots. AGNI mode additionally requires a
 current Julia installation.
@@ -104,5 +103,5 @@ The code reports these gaps instead of inventing parameters.
 - Story requirements never enter physical equations.
 - Derived quantities are computed, not manually canonized.
 - Prefer validated external scientific engines over bespoke physics.
-- Upstream engines track their latest branches; individual runs record exact commits.
+- Upstream engine revisions are reviewed and committed explicitly; individual runs record exact commits.
 - Uncertainty and parameter ranges are first-class.

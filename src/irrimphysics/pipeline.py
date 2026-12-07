@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import shutil
-import subprocess
 from dataclasses import asdict
 from pathlib import Path
 
@@ -9,6 +8,7 @@ from irrimphysics.analysis import boolean_intervals
 from irrimphysics.config import load_scenario, resolve_repo_path
 from irrimphysics.coupling import couple_stellar_interior
 from irrimphysics.engines.rows import run_rows
+from irrimphysics.engines.command import run_command
 from irrimphysics.engines.vplanet_inputs import write_vplanet_interior_case
 from irrimphysics.engines.vplanet_output import find_forward_file, load_interior_history
 from irrimphysics.io import write_csv, write_json
@@ -23,7 +23,7 @@ from irrimphysics.provenance import (
 
 
 def _run(command: list[str], cwd: Path) -> None:
-    subprocess.run(command, cwd=cwd, check=True)
+    run_command(command, cwd, capture_output=False).check()
 
 
 def run_forward(

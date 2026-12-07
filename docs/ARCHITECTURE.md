@@ -37,7 +37,7 @@ For Aethel:
 7. **Moon** — Roche/Hill/orbital stability is available. Secular tidal evolution is
    disabled until a physical moon candidate and dissipation parameters exist.
 
-Each run records exact upstream commits even though engines follow latest upstream.
+Each run records exact upstream commits; engine revisions are updated explicitly through reviewed Git submodule changes.
 
 ## Fidelity rule
 
@@ -61,5 +61,4 @@ Development simulations run locally on Windows 11 through WSL2/Codex.
 .\scripts\run_aethel.ps1 -Climate exoplasim
 ```
 
-GitHub workflows have no push trigger and are not the interactive simulation
-environment.
+Simulation workflows have no push trigger and are not the interactive simulation environment. Security checks run on changes and on a schedule.
