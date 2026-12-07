@@ -191,6 +191,12 @@ def main() -> None:
     for name in ("plan", "julia", "pacman", "output"):
         feedback.add_argument("--" + name, type=Path, required=True)
 
+    column = sub.add_parser("agni-column", help="Export converged AGNI pressure–temperature–diffusion and composition")
+    column.add_argument("--native", type=Path, required=True)
+    column.add_argument("--output", type=Path, required=True)
+    column.add_argument("--kzz-floor-m2-s", type=float, required=True)
+    column.add_argument("--diffusion-source", required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "phreeqc-reaction":
@@ -202,6 +208,14 @@ def main() -> None:
         print(json.dumps({"output": str(args.output), "final": result["history"][-1],
                           "reference_difference": result.get("peak_absolute_reference_difference")}, indent=2))
         return
+    if args.command == "agni-column":
+        from irrimphysics.engines.agni_column import export_column
+
+        print(json.dumps(export_column(args.native, args.output,
+                         kzz_floor_m2_s=args.kzz_floor_m2_s,
+                         diffusion_source=args.diffusion_source), indent=2))
+        return
+
     if args.command == "proteus-partitions":
         from irrimphysics.engines.proteus_partition import inspect_partition_history
 

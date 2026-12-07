@@ -819,3 +819,30 @@ Adaptive steps requiring an unsupplied profile stop explicitly.
 Use qualified profile generation before attempting unrestricted adaptive
 native escape. Native engine runs and error-controlled temporal
 convergence remain required for scientific qualification.
+
+### Native AGNI column bridge
+
+`python -m irrimphysics agni-column --native <atm.nc> --kzz-floor-m2-s <value> --diffusion-source <source> --output <fresh-dir>`
+
+Read native AGNI solved/converged flags, cell centre p/r/tmp, edge
+pl/rl/Kzz, gas names and x_gas using named dimensions. Reorder to
+surface-to-top. Add the exact surface edge pressure/radius and
+surface brightness temperature; the deepest cell VMR approximates
+the surface mixture. Native Kzz is on interfaces (m²/s); interpolate
+in log pressure, apply only an explicit positive floor and report
+each floor count. No upper extrapolation or gas renormalization.
+Export SI escape_profile.csv and Photochem's altitude km, pressure
+bar, temperature K, Kzz cm²/s input column with input/output hashes.
+Use the existing photochem-epoch runner for supplied boundary chemistry.
+
+Carbon feedback also supports escape.mode="zephyrus_agni". Provide the
+same XUV/settings/boundary tolerances/accepted_flags as native mode,
+plus equilibrium_temperature_k, opacity_m2_kg, kzz_floor_m2_s and
+diffusion_source (instead of profiles). Every adaptive step exports
+its current converged AGNI result and dispatches native ZEPHYRUS
+with its built-in Bates upper extension. The profile must still
+match the evolving pressure, temperature and VMR boundary and all
+native flags must be reviewed. The AGNI column is not a thermosphere;
+chemistry, exobase temperatures and the native extension require
+independent physical validation. No full photochemistry–escape
+feedback or independent thermosphere solution is implied.

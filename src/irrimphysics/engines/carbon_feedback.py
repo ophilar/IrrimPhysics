@@ -93,19 +93,34 @@ def bounded_step(inventory, ocean, transfers, *, age, stop, max_step_yr,
     return end
 
 
-def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape):
+def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape, *, output: Path):
     """Native escape only for a profile independently supplied at this exact age."""
     if escape["mode"] == "prescribed":
         rate = float(escape["carbon_kg_s"])
         if not isfinite(rate) or rate < 0 or not escape["source"].strip():
             raise ValueError("Require finite prescribed escape rate and source")
         return rate, {"mode": "prescribed", "source": escape["source"]}
-    if escape["mode"] != "zephyrus":
-        raise ValueError("Specify prescribed or zephyrus escape mode")
-    matching = [p for p in escape["profiles"] if float(p["age_yr"]) == epoch["age_yr"]]
-    if len(matching) != 1:
-        raise ValueError("Require exactly one qualified escape profile at the current step age")
-    entry = matching[0]
+    if escape["mode"] == "zephyrus":
+        matching = [p for p in escape["profiles"] if float(p["age_yr"]) == epoch["age_yr"]]
+        if len(matching) != 1:
+            raise ValueError("Require exactly one qualified escape profile at the current step age")
+        entry = matching[0]
+        column = None
+    elif escape["mode"] == "zephyrus_agni":
+        from irrimphysics.engines.agni_column import export_column
+
+        native = Path(snapshot["native_output"]["path"])
+        if file_provenance(native) != snapshot["native_output"]:
+            raise ValueError("AGNI snapshot changed before escape coupling")
+        column = export_column(native, output,
+                               kzz_floor_m2_s=float(escape["kzz_floor_m2_s"]),
+                               diffusion_source=escape["diffusion_source"])
+        entry = {"path": column["escape_profile"]["path"],
+                 "source": "Converged AGNI lower column; native ZEPHYRUS upper extension",
+                 "equilibrium_temperature_k": escape["equilibrium_temperature_k"],
+                 "opacity_m2_kg": escape["opacity_m2_kg"]}
+    else:
+        raise ValueError("Specify prescribed, zephyrus or zephyrus_agni escape mode")
     gas = partition["atmosphere"]
     evolved = cfg.model_copy(deep=True)
     evolved.atmosphere.surface_pressure_bar = gas["pressure_pa"]/1e5
@@ -121,6 +136,8 @@ def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape):
     unreviewed = set(result["flags"]) - set(escape["accepted_flags"])
     if unreviewed:
         raise ValueError(f"Unreviewed native escape flags: {sorted(unreviewed)}")
+    if column is not None:
+        result["agni_column"] = column
     return float(result["element_escape_kg_s"].get("C", 0.0)), result
 
 
@@ -172,7 +189,7 @@ def run_feedback(cfg, epochs: list[dict], plan: dict, *, stellar, root: Path, ju
               "limitations": ["Carbon-only quasi-static explicit feedback with piecewise-constant rates.",
                               "Water, oxygen, nitrogen, alkalinity, tectonics and magma production are prescribed.",
                               "Volcanic carbon delivered to the fluid reservoir is conditional on supplied transport and oxidation assumptions.",
-                              "Escape is prescribed or native ZEPHYRUS with explicitly matched profiles; no automatic thermosphere generation.",
+                              "Escape is prescribed or native ZEPHYRUS with supplied profiles or a freshly exported AGNI lower column; upper structure uses the native extension.",
                               "Ocean and atmospheric carbon are equilibrated before each transfer interval; oxygen and hydrogen balances are outside this model.",
                               "Require time-step refinement and native scientific qualification before promotion."]}
     write_json(output / "summary.json", report)
@@ -255,7 +272,8 @@ def run_feedback(cfg, epochs: list[dict], plan: dict, *, stellar, root: Path, ju
             rate = min(rate, volcanic_rate)
         transfers.append({"from": ocean, "to": entry["weathering_destination"], "element": "C",
                           "rate_kg_s": rate, "source": "PACMAN weathering: " + weather["source"]})
-        escape_rate, escape_result = carbon_escape(cfg, stellar, epoch, state, partition, snapshot, entry["escape"])
+        escape_rate, escape_result = carbon_escape(cfg, stellar, epoch, state, partition, snapshot, entry["escape"],
+                                                    output=directory / "escape_column")
         transfers.append({"from": "atmosphere", "to": "space", "element": "C",
                           "rate_kg_s": escape_rate, "source": "Explicit escape model: " + entry["escape"]["mode"]})
         end = bounded_step(inventory, ocean, transfers, age=epoch["age_yr"], stop=selected[i+1]["age_yr"],
