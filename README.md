@@ -84,6 +84,8 @@ python -m irrimphysics rows-fit-radius
 python -m irrimphysics fit-screening
 python -m irrimphysics climate --engine exoplasim
 python -m irrimphysics agni-configs
+python -m irrimphysics plot-aerosol --input <report.json> --output <plot.png>
+python -m irrimphysics plot-climate-map --input <native.npz> --variable ts --time-index 0 --output <map.png>
 ```
 
 ## Still input-limited, not implementation-limited

@@ -61,6 +61,17 @@ def main() -> None:
     agni = sub.add_parser("agni-configs", help="Generate AGNI configs for selected epochs")
     agni.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
 
+    aerosol_plot = sub.add_parser("plot-aerosol", help="Plot a versioned aerosol optics, column or paired climate report")
+    aerosol_plot.add_argument("--input", type=Path, required=True)
+    aerosol_plot.add_argument("--output", type=Path, required=True)
+
+    field_plot = sub.add_parser("plot-climate-map", help="Plot a native ExoPlaSim NPZ time sample")
+    field_plot.add_argument("--input", type=Path, required=True)
+    field_plot.add_argument("--output", type=Path, required=True)
+    field_plot.add_argument("--variable", choices=["ts", "mmr"], required=True)
+    field_plot.add_argument("--time-index", type=int, required=True)
+    field_plot.add_argument("--level-index", type=int)
+
     aerosol = sub.add_parser("aerosol-column", help="Apply DustPhysics/SOCRATES optical properties to a prescribed atmospheric column")
     aerosol.add_argument("--bands", type=Path, required=True)
     aerosol.add_argument("--spectrum", type=Path, required=True)
@@ -264,6 +275,16 @@ def main() -> None:
               args.output, aerosol={"bundle": args.bundle, "star": args.star,
               "mmr": args.mmr, "bulk": args.bulk, "timestep_minutes": args.timestep_minutes})
         print(json.dumps(result, indent=2, allow_nan=False))
+        return
+
+    if args.command == "plot-aerosol":
+        from irrimphysics.plotting import plot_aerosol_report
+        print(plot_aerosol_report(args.input, args.output))
+        return
+    if args.command == "plot-climate-map":
+        from irrimphysics.plotting import plot_exoplasim_field
+        print(plot_exoplasim_field(args.input, args.output, variable=args.variable,
+                                    time_index=args.time_index, level_index=args.level_index))
         return
 
     if args.command == "aerosol-column":
