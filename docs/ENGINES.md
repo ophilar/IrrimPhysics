@@ -754,3 +754,38 @@ inventories are not validated against the climate gas profile here.
 Only independently qualified mixed-ocean states are appropriate.
 This is a quasi-static, one-way reservoir-driven climate trajectory,
 not a self-consistent weathering/volcanism/escape evolution model.
+
+### Sequential carbon feedback
+
+`python -m irrimphysics carbon-feedback --plan <plan.json> --julia <executable> --pacman <checkout> --output <fresh-dir>`
+
+Carbon-only conditional model. Plan: initial_age_yr (first selected epoch),
+initial_kg (carbon-only inventories in atmosphere, mixed ocean, space and
+other explicitly named reservoirs), mixed_ocean_reservoir, max_step_yr,
+max_mobile_change_fraction, volcanic_feed_relative_tolerance, max_iterations,
+relaxation, tolerances and epochs (ordered epoch_index and state, using
+the climate-carbon state contract except mobile_carbon_kg). For all but
+the final entry also supply weathering (remaining independent PACMAN
+inputs; the converged climate, carbonate, age and fluid carbon are
+derived), weathering_destination (solid carbon sink), volcanism (list
+of explicit eruption events), and escape (carbon_kg_s and source).
+Volcanism events use the existing event contract except pressure_bar,
+and additionally specify overburden_pressure_pa, carbon_delivery_fraction
+and delivery_source. The latter represents independently supported delivery
+and conversion into mobile inorganic carbon; remaining exsolved carbon
+is not transferred in this reduced model. Submarine carbon must enter
+the mixed ocean, not directly the atmosphere. Empty volcanism list is
+explicitly zero volcanic input.
+
+The equilibrium carbon split conservatively redistributes the combined
+fluid inventory, using the original total to remove root-finding closure
+error. Native weathering uses converged pCO2, temperature and carbonate
+state; it is debited from the mixed ocean. Native VolcGases uses the
+evolved surface pressure plus specified overburden. The native PACMAN
+low-CO2 limiter caps weathering by delivered outgassing below 50 Pa.
+The existing elemental ledger advances all C transfers simultaneously.
+Excessive exchanged inventory or exhausted reservoirs stops execution;
+refine the epoch grid and compare timestep convergence. Escaped carbon
+is prescribed. Fixed background gas, water and alkalinity are externally
+qualified states, so this does not establish H/O/N mass balance or full
+planetary feedback. Native runs and calibration remain required.

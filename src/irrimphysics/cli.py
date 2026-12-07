@@ -186,6 +186,11 @@ def main() -> None:
     for name in ("ledger", "plan", "julia", "output"):
         trajectory.add_argument("--" + name, type=Path, required=True)
 
+    feedback = sub.add_parser("carbon-feedback", help="Advance a carbon-only ledger with native climate and weathering feedback")
+    feedback.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    for name in ("plan", "julia", "pacman", "output"):
+        feedback.add_argument("--" + name, type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "phreeqc-reaction":
@@ -375,6 +380,26 @@ def main() -> None:
         print(json.dumps({"output": str(args.output), "cases": [
             {k: v for k, v in case.items() if not isinstance(v, list)} for case in result["cases"]
         ]}, indent=2))
+        return
+
+    if args.command == "carbon-feedback":
+        from irrimphysics.engines.carbon_feedback import run_feedback
+        from irrimphysics.physics.epochs import select_physical_epochs
+        from irrimphysics.physics.stellar import load_mesa_history
+        from irrimphysics.provenance import file_provenance
+
+        epochs = select_physical_epochs(load_mesa_history(cfg, root),
+            cfg.climate.epoch_flux_targets_earth,
+            deduplication_years=cfg.climate.epoch_deduplication_years)
+        inputs = {name: file_provenance(path) for name, path in {
+            "scenario": resolve_repo_path(args.scenario, root),
+            "mesa_track": resolve_repo_path(cfg.star.mesa_track, root),
+            "plan": args.plan}.items()}
+        result = run_feedback(cfg, epochs, json.loads(args.plan.read_text(encoding="utf-8")),
+                              root=root, julia=args.julia, pacman=args.pacman,
+                              output=args.output, inputs=inputs)
+        print(json.dumps({"complete": result["complete"], "epochs": len(result["history"]),
+                          "output": str(args.output)}, indent=2))
         return
 
     if args.command == "climate-carbon-history":
