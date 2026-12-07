@@ -84,6 +84,12 @@ def test_exoplasim_native_contract(tmp_path):
     assert options["aerosol"] and options["aerorad"] and options["asource"] == 1
     assert options["apart"] == manifest["radius_m"]
     assert (directory / "dustphysics.dat").read_bytes() == source.read_bytes()
+    control = tmp_path / "control"
+    control.mkdir()
+    clear, _ = stage_exoplasim_aerosol({**plan, "mmr": 0.}, control)
+    assert not clear["aerosol"] and not clear["aerorad"] and clear["aerofile"] is None
+    assert clear["timestep"] == options["timestep"]
+    assert (control / "duststar_hr.dat").read_bytes() == (directory / "duststar_hr.dat").read_bytes()
     hr.write_text("altered")
     with pytest.raises(ValueError, match="fingerprint mismatch"):
         stage_exoplasim_aerosol(plan, directory)

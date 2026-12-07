@@ -73,11 +73,11 @@ def main() -> None:
         aa.add_argument("--"+name, type=Path, required=True)
     aa.add_argument("--mmr", type=float, required=True)
 
-    ea = sub.add_parser("exoplasim-aerosol", help="Run an explicit aerosol-on ExoPlaSim epoch")
+    ea = sub.add_parser("exoplasim-aerosol", help="Run an explicit aerosol-on or zero-aerosol control ExoPlaSim epoch")
     ea.add_argument("--scenario", required=True)
     for name in ("epoch", "bundle", "star", "output"):
         ea.add_argument("--"+name, type=Path, required=True)
-    ea.add_argument("--mmr", type=float, required=True)
+    ea.add_argument("--mmr", type=float, required=True, help="Prescribed source mixing ratio; zero disables aerosol transport and radiation for a matched control")
     ea.add_argument("--bulk", choices=["N2", "H2", "CO2"], required=True)
     ea.add_argument("--timestep-minutes", type=float, required=True)
 

@@ -157,7 +157,7 @@ def stage_exoplasim_aerosol(plan, directory):
             raise ValueError(f"Aerosol {name} fingerprint mismatch")
     radius, density = data["radius_m"], data["density_kg_m3"]
     mmr, timestep = plan["mmr"], plan["timestep_minutes"]
-    if (not all(isfinite(x) and x > 0 for x in (radius, density, mmr, timestep)) or mmr > 1
+    if (not all(isfinite(x) and x > 0 for x in (radius, density, timestep)) or not isfinite(mmr) or not 0 <= mmr <= 1
             or plan["bulk"] not in ("N2", "H2", "CO2")):
         raise ValueError("Invalid prescribed aerosol source or physical parameters")
     constants = list(map(float, sources["constants"].read_text().splitlines()[1:]))
@@ -173,7 +173,7 @@ def stage_exoplasim_aerosol(plan, directory):
         with path.open("xb") as stream, sources[name].open("rb") as source:
             shutil.copyfileobj(source, stream)
     # Existing forward pipeline is an aquaplanet: native surface dust source would be zero.
-    options = {"aerosol": True, "aerorad": True, "aerofile": "dustphysics.dat",
+    options = {"aerosol": mmr > 0, "aerorad": mmr > 0, "aerofile": "dustphysics.dat" if mmr > 0 else None,
                "starspec": str(targets["star"]), "apart": radius, "rhop": density,
                "asource": 1, "fcoeff": mmr, "aerobulk": {"N2": 1, "H2": 2, "CO2": 3}[plan["bulk"]],
                "timestep": timestep}
