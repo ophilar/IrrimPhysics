@@ -35,3 +35,27 @@ def test_reject_invalid_native_geometry():
         build_column([110,20],[110,130],[280,250],[100,40,10],[100,120,140],
                      [0,2,4],290,["N2"],[[1,1]],kzz_floor_m2_s=1,
                      diffusion_source="explicit test")
+
+
+def test_native_optical_state_preserves_layers_and_molecules(tmp_path):
+    netCDF4=pytest.importorskip("netCDF4")
+    from irrimphysics.engines.agni_column import export_optical_state
+    from irrimphysics.provenance import file_provenance
+    native=tmp_path/"atm.nc"
+    with netCDF4.Dataset(native,"w") as ds:
+        for name,n in (("nlev_c",2),("nlev_l",3),("ngases",2),("nchars",4)):
+            ds.createDimension(name,n)
+        for name in ("solved","converged"):
+            ds.createVariable(name,"S1",()).assignValue(b"y")
+        for name,values in (("p",[20.,80.]),("r",[130.,110.]),("tmp",[250.,280.])):
+            ds.createVariable(name,"f8",("nlev_c",))[:]=values
+        for name,values in (("pl",[10.,40.,100.]),("rl",[140.,120.,100.])):
+            ds.createVariable(name,"f8",("nlev_l",))[:]=values
+        ds.createVariable("gases","S1",("nchars","ngases"))[:]=np.array(
+            [list("N2  "),list("CO2 ")],dtype="S1").T
+        ds.createVariable("x_gas","f8",("nlev_c","ngases"))[:]=[[.8,.2],[.9,.1]]
+    report=export_optical_state(native,tmp_path/"optical.json")
+    assert report["pressure_pa"]==[20.,80.]
+    assert report["radius_edges_m"]==[140.,120.,100.]
+    assert report["mole_fractions"]=={"N2":[.8,.9],"CO2":[.2,.1]}
+    assert report["native"]==file_provenance(native)

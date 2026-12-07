@@ -57,7 +57,8 @@ def build_column(p, r, temperature, pl, rl, kzz, surface_temperature, gas_names,
                                "diffusion_source": diffusion_source}
 
 
-def read_native_column(path: Path, *, kzz_floor_m2_s: float, diffusion_source: str):
+def native_thermophysical_state(path: Path, *, include_escape_fields=False):
+    """Read native thermodynamic cells in file order, with no artificial diffusion floor."""
     from netCDF4 import Dataset
 
     with Dataset(path) as ds:
@@ -75,9 +76,48 @@ def read_native_column(path: Path, *, kzz_floor_m2_s: float, diffusion_source: s
         x = ds["x_gas"]
         vmr = np.transpose(native("x_gas"),
                            (x.dimensions.index("ngases"), x.dimensions.index("nlev_c")))
-        return build_column(*(native(k) for k in ("p","r","tmp","pl","rl","Kzz")),
-                            float(native("tmp_surf").item()), names, vmr,
-                            kzz_floor_m2_s=kzz_floor_m2_s, diffusion_source=diffusion_source)
+        state = {k: native(k) for k in ("p","r","tmp","pl","rl")}
+        if include_escape_fields:
+            state.update(Kzz=native("Kzz"),tmp_surf=float(native("tmp_surf").item()))
+    p,r,t,pl,rl=(state[k] for k in ("p","r","tmp","pl","rl"))
+    n=p.size
+    if (p.ndim!=1 or n<1 or r.shape!=(n,) or t.shape!=(n,)
+            or pl.shape!=(n+1,) or rl.shape!=(n+1,) or not names
+            or len(set(names))!=len(names) or any(not name or any(v.isspace() for v in name) for name in names)
+            or vmr.shape!=(len(names),n)
+            or not all(np.isfinite(a).all() for a in (p,r,t,pl,rl,vmr))
+            or any(np.any(a<=0) for a in (p,r,t,pl,rl)) or np.any(vmr<0)
+            or not np.allclose(vmr.sum(axis=0),1.,atol=1e-6,rtol=0)):
+        raise ValueError("Invalid native thermophysical state")
+    if not ((np.all(np.diff(rl)>0) and np.all(np.diff(pl)<0)) or
+            (np.all(np.diff(rl)<0) and np.all(np.diff(pl)>0))):
+        raise ValueError("Invalid native interface ordering")
+    if (np.any(r<=np.minimum(rl[:-1],rl[1:])) or np.any(r>=np.maximum(rl[:-1],rl[1:]))
+            or np.any(p<=np.minimum(pl[:-1],pl[1:])) or np.any(p>=np.maximum(pl[:-1],pl[1:]))):
+        raise ValueError("Native centres must lie inside layer interfaces")
+    return state,names,vmr
+
+
+def read_native_column(path: Path, *, kzz_floor_m2_s: float, diffusion_source: str):
+    state,names,vmr=native_thermophysical_state(path,include_escape_fields=True)
+    return build_column(*(state[k] for k in ("p","r","tmp","pl","rl","Kzz")),
+                        state["tmp_surf"],names,vmr,kzz_floor_m2_s=kzz_floor_m2_s,
+                        diffusion_source=diffusion_source)
+
+
+def export_optical_state(path: Path, output: Path):
+    """Portable exact native state for monochromatic opacity providers."""
+    import json
+    state,names,vmr=native_thermophysical_state(path)
+    report={"schema":"irrimphysics.native-optical-state.v1","native":file_provenance(path),
+            "layer_order":"native file order","pressure_pa":state["p"].tolist(),
+            "temperature_k":state["tmp"].tolist(),"radius_m":state["r"].tolist(),
+            "radius_edges_m":state["rl"].tolist(),"pressure_edges_pa":state["pl"].tolist(),
+            "mole_fractions":{name:vmr[i].tolist() for i,name in enumerate(names)},
+            "scope":"Native AGNI thermophysical state; no opacity model, composition normalization or extrapolation"}
+    with Path(output).open("x",encoding="utf-8") as stream:
+        json.dump(report,stream,indent=2,allow_nan=False)
+    return report
 
 
 def export_column(path: Path, output: Path, *, kzz_floor_m2_s: float, diffusion_source: str) -> dict:

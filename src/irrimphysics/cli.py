@@ -61,6 +61,10 @@ def main() -> None:
     agni = sub.add_parser("agni-configs", help="Generate AGNI configs for selected epochs")
     agni.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
 
+    optical_state = sub.add_parser("export-optical-state", help="Export converged AGNI thermophysical cells for spectral opacity providers")
+    optical_state.add_argument("--agni-native",type=Path,required=True)
+    optical_state.add_argument("--output",type=Path,required=True)
+
     scene_export = sub.add_parser("export-planet-scene", help="Export a physical spherical scene for DustPhysics")
     for name in ("scenario","epoch","profile","optics","output"):
         scene_export.add_argument("--"+name,type=Path,required=True)
@@ -284,6 +288,11 @@ def main() -> None:
         print(json.dumps(result, indent=2, allow_nan=False))
         return
 
+    if args.command == "export-optical-state":
+        from irrimphysics.engines.agni_column import export_optical_state
+        export_optical_state(args.agni_native,args.output)
+        print(args.output)
+        return
     if args.command == "export-planet-scene":
         from irrimphysics.engines.scene import export_planet_scene
         export_planet_scene(args.scenario,args.epoch,args.profile,args.optics,args.output,
