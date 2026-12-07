@@ -61,6 +61,12 @@ def main() -> None:
     agni = sub.add_parser("agni-configs", help="Generate AGNI configs for selected epochs")
     agni.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
 
+    aerosol = sub.add_parser("aerosol-column", help="Apply DustPhysics/SOCRATES optical properties to a prescribed atmospheric column")
+    aerosol.add_argument("--bands", type=Path, required=True)
+    aerosol.add_argument("--spectrum", type=Path, required=True)
+    aerosol.add_argument("--column", type=Path, required=True)
+    aerosol.add_argument("--output", type=Path, required=True)
+
     climate = sub.add_parser("climate", help="Run selected climate epochs")
     climate.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     climate.add_argument("--engine", choices=["exoplasim"], default="exoplasim")
@@ -228,6 +234,11 @@ def main() -> None:
 
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "aerosol-column":
+        from irrimphysics.engines.aerosol import evaluate_column
+        print(json.dumps(evaluate_column(args.bands, args.spectrum, args.column, args.output), indent=2))
+        return
+
     if args.command == "closed-parcel":
         from irrimphysics.engines.closed_parcel import run_closed_parcel
 

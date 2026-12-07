@@ -1,0 +1,9 @@
+# Aerosol coupling
+
+DustPhysics owns particle optics and optional SOCRATES band averaging; IrrimPhysics owns planetary atmospheric state and climate solver orchestration. Exchange data, not Python environments or duplicate solvers. Use the existing SOCRATES build under IrrimPhysics when invoking DustPhysics's optional native adapter.
+
+1. Generate `optics.json` with `python -m dustphysics.aerosol` in the locked DustPhysics environment. Supply measured/reviewed refractive index data, material density, number-weighted size bins and a sufficiently resolved wavelength grid covering the selected climate spectrum.
+2. Run `python -m dustphysics.socrates --optics optics.json --spectrum /path/to/spectrum.sf --executable /path/to/scatter_average_90 --output native-bands --weighting uniform --timeout-seconds 120` there. Uniform weighting is a diagnostic example; use an explicit appropriate solar or Planck weighting for physical climate studies.
+3. Provide a column JSON list of objects with `air_column_kg_m2` and `aerosol_mass_mixing_ratio_kg_kg` at each layer. Run `python -m irrimphysics aerosol-column --bands native-bands/bands.json --spectrum /path/to/spectrum.sf --column column.json --output aerosol-column.json`. The consumer verifies exact spectral-file identity and computes layer optical depths, preserving input fingerprints.
+
+This is an opt-in coupling boundary, not yet an enabled climate feedback. No aerosol abundance is inferred. AGNI's existing `mon` and `mie` modes are native reference implementations; arbitrary externally averaged aerosol injection needs a reviewed upstream adapter and runtime qualification. ExoPlaSim expects single-radius two-band efficiency data including backscatter; do not substitute mass-normalized coefficients or arbitrary size mixtures. Full AGNI runtime remains subject to the Julia security gate. Do not silently enable aerosols in existing scenarios.
