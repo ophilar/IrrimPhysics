@@ -64,6 +64,9 @@ def main() -> None:
     scene_export = sub.add_parser("export-planet-scene", help="Export a physical spherical scene for DustPhysics")
     for name in ("scenario","epoch","profile","optics","output"):
         scene_export.add_argument("--"+name,type=Path,required=True)
+    scene_export.add_argument("--agni-native",type=Path)
+    scene_export.add_argument("--radial-cells",type=int)
+    scene_export.add_argument("--max-radial-error",type=float)
 
     aerosol_plot = sub.add_parser("plot-aerosol", help="Plot a versioned aerosol optics, column or paired climate report")
     aerosol_plot.add_argument("--input", type=Path, required=True)
@@ -283,7 +286,9 @@ def main() -> None:
 
     if args.command == "export-planet-scene":
         from irrimphysics.engines.scene import export_planet_scene
-        export_planet_scene(args.scenario,args.epoch,args.profile,args.optics,args.output)
+        export_planet_scene(args.scenario,args.epoch,args.profile,args.optics,args.output,
+                            agni_native=args.agni_native,radial_cells=args.radial_cells,
+                            max_radial_error=args.max_radial_error)
         print(args.output)
         return
     if args.command == "plot-aerosol":

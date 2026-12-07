@@ -115,7 +115,7 @@ def read_agni_dust(path, prescribed_mmr):
             elif np.any(data < 0):
                 raise ValueError("Negative native AGNI dust output")
             values[name] = np.asarray(data)
-        if not np.allclose(values["aer_mmr"], prescribed_mmr, rtol=1e-6, atol=0):
+        if prescribed_mmr is not None and not np.allclose(values["aer_mmr"], prescribed_mmr, rtol=1e-6, atol=0):
             raise RuntimeError("Native AGNI dust mass mixing ratio differs from the prescribed column")
         if not np.any(values["aer_kabs"] + values["aer_ksca"] > 0):
             raise RuntimeError("Native AGNI dust radiation was not demonstrated")
