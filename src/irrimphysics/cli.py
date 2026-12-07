@@ -166,6 +166,11 @@ def main() -> None:
     weathering.add_argument("--state", type=Path, required=True)
     weathering.add_argument("--output", type=Path, required=True)
 
+    carbonate = sub.add_parser("carbonate-equilibrium", help="Solve finite atmosphere and surface ocean carbon partition")
+    carbonate.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    carbonate.add_argument("--state", type=Path, required=True)
+    carbonate.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "phreeqc-reaction":
@@ -355,6 +360,17 @@ def main() -> None:
         print(json.dumps({"output": str(args.output), "cases": [
             {k: v for k, v in case.items() if not isinstance(v, list)} for case in result["cases"]
         ]}, indent=2))
+        return
+
+    if args.command == "carbonate-equilibrium":
+        from irrimphysics.engines.carbonate import partition_carbon
+        from irrimphysics.provenance import file_provenance
+
+        result = partition_carbon(cfg, json.loads(args.state.read_text(encoding="utf-8")))
+        result["inputs"] = {"scenario": file_provenance(resolve_repo_path(args.scenario, root)),
+                            "state": file_provenance(args.state)}
+        write_json(args.output, result)
+        print(json.dumps(result, indent=2))
         return
 
     if args.command == "weathering":

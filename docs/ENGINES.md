@@ -681,3 +681,31 @@ also imposes an outgassing-dependent limiter at very low CO2.
 The supplied state must come from qualified climate, water phase,
 ocean chemistry and crust production results. No coupled evolution
 or native validation is implied by the standalone adapter.
+
+### Finite ocean–atmosphere carbonate equilibrium
+
+Use stable PyCO2SYS 1.8.3.4 (Humphreys et al. 2022,
+https://doi.org/10.5194/gmd-15-15-2022), rather than its v2 beta.
+Install the optional carbonate extra in the existing environment.
+`python -m irrimphysics carbonate-equilibrium --state <state.json> --output <result.json>`
+
+The state specifies mobile_carbon_kg (elemental C in atmospheric CO2 plus
+surface mixed-layer DIC), mixed_ocean_solution_kg (solution, not pure
+water mass), background_gas_kg, background_molar_mass_kg_mol (all
+non-CO2 gases, including any prescribed water vapor), temperature_k,
+salinity (practical salinity), alkalinity_umol_kg, source,
+earth_like_seawater_confirmed, and atmospheric_carbon_fraction_bracket
+(two positive ordered fractions at most 1). No inventories are assumed.
+The thin-column hydrostatic calculation accounts for changing mean
+molar mass and atmospheric pressure; use the native alkalinity/pCO2
+equilibrium pair at zero hydrostatic pressure. Brent's method closes
+the combined mobile carbon inventory. Lueker option 10 is restricted
+to the documented 2–35 C and salinity 19–43 domain; this does not
+certify the model at Aethel's elevated atmospheric pressure. The output
+provides CO2 partial pressure, mole fraction, pH (total scale), DIC and
+carbonate saturation for subsequent climate and weathering evaluations.
+This is not an equilibrium over Aethel's 38 km ocean. Deep ocean
+transport and high-pressure mineral reactions remain separate.
+Native speciation does not evolve alkalinity or precipitate solids;
+do not add a net elemental transfer to the reservoir ledger without
+reconciling its initial stocks and other affected elements.
