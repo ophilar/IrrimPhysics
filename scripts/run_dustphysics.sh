@@ -4,14 +4,14 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 if [[ $# -lt 2 ]]; then
-    echo "Usage: bash scripts/run_dustphysics.sh /absolute/path/to/dust-python {prepare|aerosol|socrates|exoplasim|planetary_scene} [arguments]" >&2
+    echo "Usage: bash scripts/run_dustphysics.sh /absolute/path/to/dust-python {prepare|aerosol|socrates|exoplasim|planetary_scene|cinematic_color} [arguments]" >&2
     exit 2
 fi
 # Preserve venv entrypoint: resolving a symlink can select the base interpreter.
 PYTHON="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 MODE="$2"
 shift 2
-if [[ "$MODE" == planetary_scene ]]; then
+if [[ "$MODE" == planetary_scene || "$MODE" == cinematic_color ]]; then
     expected_minor=12
 else
     expected_minor=14
@@ -34,7 +34,7 @@ export PYTHONPATH="$DUST"
 unset PYTHONHOME PYTHONSTARTUP
 # -P excludes the caller directory from import resolution.
 case "$MODE" in
-    aerosol|exoplasim|planetary_scene)
+    aerosol|exoplasim|planetary_scene|cinematic_color)
         "$PYTHON" -P -s -m "dustphysics.$MODE" "$@"
         ;;
     socrates)
