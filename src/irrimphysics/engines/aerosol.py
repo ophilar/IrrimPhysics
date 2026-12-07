@@ -85,6 +85,7 @@ def stage_agni_aerosol(bundle, spectrum, directory):
 
 def run_agni_aerosol(cfg, epoch, state, root, julia, bundle, mmr, output):
     from irrimphysics.engines.climate_carbon import agni_context, run_agni_boundary
+    root = safe_native_path(root)
     root, julia, script, engine, inputs = agni_context(root, julia)
     output = safe_native_path(output)
     output.mkdir(parents=True, exist_ok=False)

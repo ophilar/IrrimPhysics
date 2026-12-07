@@ -24,7 +24,10 @@ def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path
     import exoplasim as exo
 
     output_dir = Path(output_dir)
-    output_dir.mkdir(parents=True, exist_ok=True)
+    if aerosol is not None:
+        from irrimphysics.engines.aerosol import safe_native_path
+        output_dir = safe_native_path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=aerosol is None)
     metrics = planet_metrics(cfg)
     exocfg = cfg.climate.exoplasim
     pp = exoplasim_partial_pressures(cfg)
@@ -80,10 +83,15 @@ def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path
     }
     if aerosol is not None:
         import numpy as np
-        mmr = np.asarray(model.gethistory("mmr", mean=True))
+        native = model.get(-1)
+        try:
+            mmr = np.asarray(native.variables["mmr"][:])
+        finally:
+            native.close()
         if not mmr.size or not np.isfinite(mmr).all() or np.any(mmr < 0) or not np.any(mmr > 0):
             raise RuntimeError("Native ExoPlaSim aerosol transport was not demonstrated")
-        result["aerosol"] = {**aerosol_inputs, "mean_mmr_last": float(mmr[-1])}
+        result["aerosol"] = {**aerosol_inputs, "minimum_mmr_last": float(mmr.min()),
+                             "maximum_mmr_last": float(mmr.max())}
     (output_dir / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
 
