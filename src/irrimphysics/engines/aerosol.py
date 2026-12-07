@@ -96,7 +96,7 @@ def read_agni_dust(path, prescribed_mmr):
             if np.ma.is_masked(data):
                 raise ValueError("Masked native AGNI aerosol names")
             data = np.moveaxis(np.asarray(data), var.dimensions.index("naeros"), 0)
-            return [b"".join(row.tolist()).decode("ascii").strip(" \\x00") for row in data]
+            return [b"".join(row.tolist()).decode("ascii").strip(" \x00") for row in data]
         species = names("aerosols")
         if species.count("dust") != 1:
             raise ValueError("Native AGNI dust species is missing or duplicated")
