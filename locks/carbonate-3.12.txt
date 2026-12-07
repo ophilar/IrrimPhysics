@@ -1,0 +1,7 @@
+# Linux x86_64 CPython 3.12; audited run 47833624443, artifact 16066780628.
+-r base-3.12.txt
+autograd==1.9.1 --hash=sha256:b788bae3fa010cbffb4cfb7b8ba2a3f0daa6072a8506da6164c779fe9cf3e05a
+certifi==2026.11.20 --hash=sha256:7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f
+cftime==1.6.6.1 --hash=sha256:92566dd8c3213b824f8b2e86904efa7f0d8db6a51017cc5ad365b1d20b579617
+netCDF4==1.7.5.1.post1 --hash=sha256:fde13b1fc71bf2b0f684a272fe279fa7d01ee45e6098b4711840a4ab6ae42130
+PyCO2SYS==1.8.3.4 --hash=sha256:ba6774d995357c8aaf3864b3e56a8f4603284b1fd7e213b33b24bf2eab92057e

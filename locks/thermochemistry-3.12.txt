@@ -1,0 +1,4 @@
+# Linux x86_64 CPython 3.12; audited run 47833624443, artifact 16065718599.
+-r base-3.12.txt
+cantera==3.2.0 --hash=sha256:d7232fd69dda04b350b3d095dd5be234e4f627b8368421f8d1f976956feb3441
+ruamel.yaml==0.19.1 --hash=sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93
