@@ -1,0 +1,44 @@
+"""Generate a candidate wheel lock; commit only after review and vulnerability audit."""
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import tomllib
+from urllib.parse import urlparse
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def resolve(profile: str, destination: Path) -> None:
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    extras = project["optional-dependencies"]
+    requirements = [*project["dependencies"], *extras["dev"]]
+    if profile != "base":
+        requirements.extend(extras[profile])
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "report.json"
+        subprocess.run([sys.executable, "-m", "pip", "--isolated", "install",
+                        "--dry-run", "--ignore-installed", "--only-binary=:all:",
+                        "--index-url", "https://pypi.org/simple", "--report",
+                        str(report), *requirements], check=True, timeout=600)
+        data = json.loads(report.read_text())
+    pins = []
+    for item in data["install"]:
+        metadata = item["metadata"]
+        download = item["download_info"]
+        url = urlparse(download["url"])
+        digest = download["archive_info"]["hashes"]["sha256"]
+        if (url.scheme != "https" or url.hostname != "files.pythonhosted.org"
+                or not url.path.endswith(".whl")
+                or not re.fullmatch(r"[0-9a-f]{64}", digest)):
+            raise ValueError("Expected a hash-identified PyPI wheel")
+        pins.append(f'{metadata["name"]}=={metadata["version"]} --hash=sha256:{digest}')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text("# Candidate lock; Linux x86_64, CPython 3.12.\n"
+                           + "\n".join(sorted(pins, key=str.lower)) + "\n")
+
+
+if __name__ == "__main__":
+    resolve(sys.argv[1], Path(sys.argv[2]))
