@@ -12,10 +12,22 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def resolve(profile: str, destination: Path) -> None:
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    manifest = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    project = manifest["project"]
     extras = project["optional-dependencies"]
     requirements = [*project["dependencies"], *extras["dev"]]
-    if profile != "base":
+    if profile == "native":
+        for name in ("visualization", "water", "carbonate", "thermochemistry", "rebound"):
+            requirements.extend(r for r in extras[name] if not r.startswith("reboundx=="))
+        requirements.extend(manifest["build-system"]["requires"])
+        # Runtime dependencies declared by the recorded VPLanet and ExoPlaSim sources.
+        requirements.extend(["setuptools==84.2.1", "wheel==0.48.0", "ninja", "meson",
+                             "vplot>=1.0.5", "vspace>=2.3.2", "bigplanet>=3.0.1",
+                             "multiplanet>=2.0.3", "astropy>=3.0", "tqdm", "seaborn"])
+    elif profile == "rebound":
+        requirements.extend(r for r in extras[profile] if not r.startswith("reboundx=="))
+        requirements.extend(["setuptools==84.2.1", "wheel==0.48.0"])
+    elif profile != "base":
         requirements.extend(extras[profile])
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.json"

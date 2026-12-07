@@ -37,6 +37,7 @@ jobs:
           - profile: water
           - profile: carbonate
           - profile: thermochemistry
+          - profile: native
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -69,6 +70,13 @@ jobs:
           "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r "$LOCK"
           python -m pip install --require-hashes --only-binary=:all: -r "$LOCK"
           python -m pip check
+      - name: Audit and build publisher-hashed REBOUNDx source
+        if: matrix.profile == 'rebound' || matrix.profile == 'native'
+        run: |
+          "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/reboundx-source.txt
+          python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --no-build-isolation --no-deps --no-binary=reboundx -r locks/reboundx-source.txt
+          python -m pip check
+          python -c 'import rebound, reboundx; sim = rebound.Simulation(); sim.add(m=1); sim.add(a=1); extras = reboundx.Extras(sim); extras.add_force(extras.load_force("gr")); sim.integrate(0.1)'
       - name: Run regression tests
         env:
           PYTHONPATH: src
