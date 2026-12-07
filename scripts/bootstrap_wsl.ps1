@@ -10,7 +10,7 @@ if (-not $WslRepo) {
     throw "Could not translate repository path into WSL."
 }
 
-& wsl.exe bash -lc "cd '$WslRepo' && bash scripts/bootstrap_wsl.sh"
+& wsl.exe --cd "$WslRepo" --exec bash scripts/bootstrap_wsl.sh
 if ($LASTEXITCODE -ne 0) {
     throw "WSL bootstrap failed with exit code $LASTEXITCODE"
 }

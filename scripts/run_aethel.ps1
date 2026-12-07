@@ -16,7 +16,7 @@ if (-not $WslRepo) {
 }
 
 Write-Host "Running IrrimPhysics locally through WSL2..."
-& wsl.exe bash -lc "cd '$WslRepo' && bash scripts/run_aethel.sh '$Climate'"
+& wsl.exe --cd "$WslRepo" --exec bash scripts/run_aethel.sh "$Climate"
 if ($LASTEXITCODE -ne 0) {
     throw "IrrimPhysics failed with exit code $LASTEXITCODE"
 }

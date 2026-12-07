@@ -61,4 +61,4 @@ climate:
 
 execution:
   output_root: outputs/aethel
-  update_engines_to_latest: true
+  update_engines_to_latest: false

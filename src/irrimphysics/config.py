@@ -4,10 +4,11 @@ from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class PlanetConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     mass_earth: float = Field(gt=0)
     radius_earth: float = Field(gt=0)
     initial_semimajor_axis_au: float = Field(gt=0)
@@ -18,12 +19,14 @@ class PlanetConfig(BaseModel):
 
 
 class StarConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     initial_mass_solar: float = Field(gt=0)
     mesa_track: str
     minimum_track_age_years: float = Field(default=1e6, ge=0)
 
 
 class AtmosphereConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     surface_pressure_bar: float = Field(gt=0)
     dry_vmr: dict[str, float]
 
@@ -43,6 +46,7 @@ class AtmosphereConfig(BaseModel):
 
 
 class InteriorConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     radionuclide_abundance_earth_per_rock_mass: float = Field(default=1.0, ge=0)
     total_iron_weight_fraction_percent: float | None = Field(default=None, gt=0, lt=100)
     initial_mantle_temperature_k: float = Field(gt=0)
@@ -52,6 +56,7 @@ class InteriorConfig(BaseModel):
 
 
 class OceanIceConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     frozen_albedo: float = Field(ge=0, le=1)
     basal_melting_temperature_k: float = Field(gt=0)
     water_density_kg_m3: float = Field(gt=0)
@@ -60,6 +65,7 @@ class OceanIceConfig(BaseModel):
 
 
 class MoonConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     enabled: bool = False
     mass_earth: float | None = Field(default=None, gt=0)
     semimajor_axis_km: float | None = Field(default=None, gt=0)
@@ -73,6 +79,7 @@ class MoonConfig(BaseModel):
 
 
 class ExoPlaSimConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     resolution: str = "T21"
     layers: int = Field(default=10, gt=0)
     ncpus: int = Field(default=4, gt=0)
@@ -82,12 +89,14 @@ class ExoPlaSimConfig(BaseModel):
 
 
 class AgniConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     initial_h2o_vmr: float = Field(default=0.01, ge=0, lt=1)
     surface_albedo: float = Field(default=0.07, ge=0, le=1)
     num_levels: int = Field(default=44, gt=1)
 
 
 class ClimateConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     preferred_engine: Literal["none", "exoplasim", "agni"] = "exoplasim"
     epoch_flux_targets_earth: list[float] = Field(default_factory=lambda: [0.5, 1.0, 1.5])
     epoch_deduplication_years: float = Field(default=1e6, ge=0)
@@ -96,12 +105,14 @@ class ClimateConfig(BaseModel):
 
 
 class ExecutionConfig(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
     output_root: str = "outputs/aethel"
-    update_engines_to_latest: bool = True
+    update_engines_to_latest: Literal[False] = False
 
 
 class ScenarioConfig(BaseModel):
-    name: str
+    model_config = ConfigDict(allow_inf_nan=False)
+    name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
     planet: PlanetConfig
     star: StarConfig
     atmosphere: AtmosphereConfig

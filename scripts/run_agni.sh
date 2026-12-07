@@ -9,7 +9,7 @@ for cmd in julia gfortran ncdump; do
 done
 
 git submodule sync --recursive
-git submodule update --init --remote --recursive
+git submodule update --init --recursive
 
 python3 -m irrimphysics agni-configs --scenario scenarios/aethel/physical.yaml
 

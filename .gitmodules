@@ -1,24 +1,18 @@
 [submodule "vendor/vplanet"]
 	path = vendor/vplanet
 	url = https://github.com/VirtualPlanetaryLaboratory/vplanet.git
-	branch = main
 [submodule "vendor/spiroid"]
 	path = vendor/spiroid
 	url = https://github.com/DynaClim/spiroid.git
-	branch = main
 [submodule "vendor/exoplasim"]
 	path = vendor/exoplasim
 	url = https://github.com/alphaparrot/ExoPlaSim.git
-	branch = master
 [submodule "vendor/agni"]
 	path = vendor/agni
 	url = https://github.com/nichollsh/AGNI.git
-	branch = main
 [submodule "vendor/socrates"]
 	path = vendor/socrates
 	url = https://github.com/FormingWorlds/SOCRATES.git
-	branch = main
 [submodule "vendor/rows"]
 	path = vendor/rows
 	url = https://github.com/FUB-Planetary-Geodynamics/ROWS_Interior-Structure-Model.git
-	branch = main

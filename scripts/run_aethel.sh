@@ -20,7 +20,7 @@ if [[ "$CLIMATE" == "exoplasim" || "$CLIMATE" == "agni" ]]; then
 fi
 
 git submodule sync --recursive
-git submodule update --init --remote --recursive
+git submodule update --init --recursive
 
 if [[ ! -d .venv ]]; then
   python3 -m venv .venv
