@@ -1,0 +1,794 @@
+[
+  {
+    "record": 15743843,
+    "directory": "spectral_files/Oak/318",
+    "name": "Oak.sf",
+    "size": 221049,
+    "publisher_md5": "2102d1bd115d79ff4d1f310bb6388009",
+    "sha256": "aa2133bac27d6bc9850b362596f2623e573594512b2bbd0238efe751efe8ae6b"
+  },
+  {
+    "record": 15743843,
+    "directory": "spectral_files/Oak/318",
+    "name": "Oak.sf_k",
+    "size": 27580881,
+    "publisher_md5": "d65c0fd610d6ee6c8955f63266e87f9b",
+    "sha256": "a78dced66965fdbdf7376bb30fb70fa8685de85b47aa0a13795d87fc04ba0764"
+  },
+  {
+    "record": 23837929,
+    "directory": "spectral_files/Proudspire/32",
+    "name": "Proudspire.sf",
+    "size": 169018,
+    "publisher_md5": "48ced221030cb67e4cdb26340a8acd45",
+    "sha256": "7611e0b7dea04801354a29a4c200e820496caa01ce4c7f1e07e31d34c318ed33"
+  },
+  {
+    "record": 23837929,
+    "directory": "spectral_files/Proudspire/32",
+    "name": "Proudspire.sf_k",
+    "size": 37028633,
+    "publisher_md5": "f304b722db44c3ed1e65157581d6e159",
+    "sha256": "699860919e42233ec1d9500c36c7086e8e4ccd2ee92fed1d60a920bb47f10f3d"
+  },
+  {
+    "record": 23838157,
+    "directory": "spectral_files/Proudspire/64",
+    "name": "Proudspire.sf",
+    "size": 301805,
+    "publisher_md5": "243dce297916955dfd6ae3413750a0e4",
+    "sha256": "b1c6df7c3268d7abe0adaa0039cd299778d3196c2a9b58fcda5009702a423924"
+  },
+  {
+    "record": 23838157,
+    "directory": "spectral_files/Proudspire/64",
+    "name": "Proudspire.sf_k",
+    "size": 49802053,
+    "publisher_md5": "a9514b9102f07ec795f567ea0460194c",
+    "sha256": "c5306dcbb23e6452732016e2a1af4779dea7dff70c1dce31cb6966b9591b62e9"
+  },
+  {
+    "record": 15799318,
+    "directory": "spectral_files/Dayspring/16",
+    "name": "Dayspring.sf",
+    "size": 47040,
+    "publisher_md5": "2e4b9f055620606d6eb5947974dccdde",
+    "sha256": "3fe3000bc89c242e907c87dd7affb6b062c0e57de64cd186b1cff4ac5a665abd"
+  },
+  {
+    "record": 15799318,
+    "directory": "spectral_files/Dayspring/16",
+    "name": "Dayspring.sf_k",
+    "size": 9808444,
+    "publisher_md5": "58294dd2e05821860921692c4751f578",
+    "sha256": "6dfef3dfde3e7f5bd5bc4ce60cf66b6477b2184007c975f17c5379083649a520"
+  },
+  {
+    "record": 17981836,
+    "directory": "stellar_spectra",
+    "name": "sun.txt",
+    "size": 71421,
+    "publisher_md5": "6e4b6540d952cf3c01a3bd0511aa6c10",
+    "sha256": "ef667dc7600b94b654d1217cb4f18757814d0e3aee19403d79b1fb37ba90c033"
+  },
+  {
+    "record": 23419000,
+    "directory": "thermodynamics",
+    "name": "gases.zip",
+    "size": 384063811,
+    "publisher_md5": "eecb16aabe9053f69c7445b832d9fb22",
+    "sha256": "ad7c882f08fd69785d74048f78d3eded5f47e272ee3ef4ab77fd9d85a1a95559"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "agsoot.mon",
+    "size": 5457,
+    "publisher_md5": "3fda832bd05c216a805ccc20132d004e",
+    "sha256": "97b8509d3b0a9dc66dfb24e4f25cb6b3234103a2a74b432877e9be5bb594c6f6"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "ash.mon",
+    "size": 5457,
+    "publisher_md5": "0bcf1920fa3cdc7db8775a0a6dbfeac7",
+    "sha256": "c9e934062a284b56347b1131f71d559c8d176cd1ba4df87b9c6d019d13791d43"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "biogenic.mon",
+    "size": 117117,
+    "publisher_md5": "87e951a513d55b277d26611c4d24b8d9",
+    "sha256": "20b55da034d0ab66186e0ff10f9d2f14ab9ecc86fc7dcb42226e266999d0be20"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "bioms1.mon",
+    "size": 117117,
+    "publisher_md5": "2cb3a838a1711c48718c617f44a16ae7",
+    "sha256": "347921c6974bfeb9cd011ca68f399a08795897759894e9c3db9bfdd66b6979c7"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "delta.mon",
+    "size": 117117,
+    "publisher_md5": "c4981523e4e21cb711fd7cf9027b8aeb",
+    "sha256": "7bc65ebcd1146baddada379403a30555666040aa71030be7a3eeb9daa2f580c3"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "dustdiv1.mon",
+    "size": 5457,
+    "publisher_md5": "108456a57610c7a43b683c96e9c4f5f4",
+    "sha256": "9eaa678b6ef8a0386a4fb2e231db9b9babd878faf4c68cc663ba9773f92a5337"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "dustdiv2.mon",
+    "size": 5457,
+    "publisher_md5": "2c0eca0d27eace18550fe031f6144ae1",
+    "sha256": "6cb8996a804a09fe2cc0a5f5db534d0471da09b1eedf2a886d3ac9a04ddc86a4"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "dustdiv3.mon",
+    "size": 5457,
+    "publisher_md5": "ca8a47b59112c97e6f94c441fc65e020",
+    "sha256": "df60f50a49716daad9ce3b213c8cdd19eb1838f9c527b476b9ba53d502dea98f"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "dustdiv4.mon",
+    "size": 5457,
+    "publisher_md5": "2b73da9e03ba88a722099178d97eff2b",
+    "sha256": "05ac26d715841e8f5542b557fc4040bcedc066ef9084d67375d2e25cd8149513"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "dustdiv5.mon",
+    "size": 5457,
+    "publisher_md5": "b6b27120c740e217c02526ee6b137139",
+    "sha256": "4bdd6dcc767d007ca07de905eefd0e5df6151e7695f0a32b107cba55a6576730"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "dustdiv6.mon",
+    "size": 5457,
+    "publisher_md5": "d52e2e32e6b6a3c1e088bb9cdff22dee",
+    "sha256": "c4670c58dc5bec25ad6f0dcc27c7fe7483fefebb525794cc6c404403710323b8"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "frsoot.mon",
+    "size": 5457,
+    "publisher_md5": "f05b88d59340811c9ad6edf5f6617d8a",
+    "sha256": "4ec3d7e20994b6e19bb63c144b60d9c6aa4e0dce767e7a782fe3a4e9e4713238"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "naclflm.mon",
+    "size": 117117,
+    "publisher_md5": "568cce3f28c187cb96236e2229a3ca6c",
+    "sha256": "575901a77a85ebaa4d00270e32f2bad8f3378834c8787b0e811d1c68af5937aa"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "nacljet.mon",
+    "size": 117117,
+    "publisher_md5": "ea52aece7c8c2f795a080efaee5553a0",
+    "sha256": "ad8d15e590c897bc3dec7b1a3802e26dd7db761751b636ec25fa0252b7bf8d18"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "nitrate.mon",
+    "size": 117117,
+    "publisher_md5": "f002aeeae2dfe1304f2b7638892e6333",
+    "sha256": "8242fbd60ffbd37d54f7cf84befc8f76bf602089f4fbb2224e12fdf10577e1c8"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "soot.mon",
+    "size": 5457,
+    "publisher_md5": "3a0ab153bf986bdc294bfdcf363de640",
+    "sha256": "4520a1676116e580f0631331635601d2b09b27f96bf574aa638da7543999e0de"
+  },
+  {
+    "record": 19294180,
+    "directory": "scattering",
+    "name": "sulph.mon",
+    "size": 5457,
+    "publisher_md5": "ff75bb4b4136e562a45075d2ff7290d5",
+    "sha256": "32443ef02b66a099d1d0f3b42d4a0100342a70df93fbc0a57a601a16e9326744"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "ADP.txt",
+    "size": 3902,
+    "publisher_md5": "f074235eba9b2a65a11b2f43dd21345b",
+    "sha256": "0e7464165b98f3cc3216dcb45797aae35066dc6c3246233a6f3e6f53b1d1a0d0"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Al2O3.txt",
+    "size": 5959,
+    "publisher_md5": "fde716e415d920f49c2fbe88d9a2fe97",
+    "sha256": "5d0c3d31d60fef616b7116d758dfbf1023bd1865336b4277b8a45153c8065041"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Al2O3_KH.txt",
+    "size": 8076,
+    "publisher_md5": "5d65bd5998157d487430f699e2d25fd0",
+    "sha256": "803db78199ca477458840758ad13ac9b8efe50a0d9920bebf29e7e59500eedf3"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "C.txt",
+    "size": 14959,
+    "publisher_md5": "8b21bd0991755df62251d3ef064c08ad",
+    "sha256": "6b9fac00e91196850eca819a85d8810c92465df2a98f1fb19195c9cd8c9c46d1"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "CH4_liquid.txt",
+    "size": 1166,
+    "publisher_md5": "e90fb388e55b3e212d4128de3c2f7d8a",
+    "sha256": "7005056eedb50f5fb2a478da0209eca45b25156d3b3c8d49b9f2b438e57e7a3d"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "CH4_solid.txt",
+    "size": 971,
+    "publisher_md5": "5d23695edb9d4abf25118978c1d21f4f",
+    "sha256": "ae1c14516bb6d9b273c64f88b837e65f95615307665cfb85de23a091bfd40047"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "CaTiO3.txt",
+    "size": 31543,
+    "publisher_md5": "50fe2f05c119ede333dda160161f8537",
+    "sha256": "a5fb068c9fb56cd398de59fcefd6a3e806bb9dc2a6ab89efc56e9b09c288aadf"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "CaTiO3_KH.txt",
+    "size": 89904,
+    "publisher_md5": "cd4f2d3ca717b5beb5258f7f876859e4",
+    "sha256": "d3d3d80976bd1fe94b5d613443545ff78fbf2548c2c003a5d9efae1893f13ef2"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Cr.txt",
+    "size": 10845,
+    "publisher_md5": "19e54c2954540906bdb352c6d99f4194",
+    "sha256": "e97443cdb6fed640d1f90e0507574676d5424a18aca197c176f322f116ab07d8"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "ExoHaze_1000xSolar_300K.txt",
+    "size": 2596811,
+    "publisher_md5": "96847589c9cc6ee58eea825fcaae3374",
+    "sha256": "3df984560fc21822aebaa1b48b734a6664827518facb3be34d2d00bf6bd36a2d"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "ExoHaze_1000xSolar_400K.txt",
+    "size": 2596811,
+    "publisher_md5": "2d746d6726d553f4034b6773468eb837",
+    "sha256": "44597550c3478b354193f3806c0d55bcc297884a463a9131250bcc1c1130d5ad"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Fe.txt",
+    "size": 11846,
+    "publisher_md5": "194f565e8476524365767b174a1a60e2",
+    "sha256": "27c9f3949ec51600f4e9fdcff7e87bffb382b328234065cad2744a772dba682b"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Fe2O3.txt",
+    "size": 1474,
+    "publisher_md5": "e411e42482829963d35114a8c14b4528",
+    "sha256": "a0996412bea2bcb003195198ee618a5cfd0f1caecd84dd28d7e24d9042e93c8f"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Fe2SiO4_KH.txt",
+    "size": 120156,
+    "publisher_md5": "944cd9b9dae230422979da661c7bc780",
+    "sha256": "a61a39587bba789cf15112aacd07dfc66731bcf48cdd1c51fc8a50a9f531f1e4"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "FeO.txt",
+    "size": 1196,
+    "publisher_md5": "b26d7de90c24af53a39354e9e7b09b92",
+    "sha256": "664fcc557849ab982778c6676f8c9824b6f88e14c6ec5952d9fb8b5c8a432ace"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "FeS.txt",
+    "size": 11613,
+    "publisher_md5": "6df9df5319da4cacd15910d840edb2cf",
+    "sha256": "ae2ba0daab33afc92d2d7590b1712cf7c09a35f8465915b19ab501396c4d60ea"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "FeSiO3.txt",
+    "size": 477,
+    "publisher_md5": "b63daab4789dfb2c01f524102dc176fc",
+    "sha256": "ae2e6241d4212ff7673eb39542ef93dafeae34a726d1e878985cc8288351ac0c"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "H2O.txt",
+    "size": 3433,
+    "publisher_md5": "213b15e3167eea0db866a77ea3c8a9d3",
+    "sha256": "fca5a4d17afb2fdea44185cae7fa3b472476f3c8fe9107d79deb103150495c04"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "H2O_ice.txt",
+    "size": 19079,
+    "publisher_md5": "2262f14e845559c8f98e1da5707a3508",
+    "sha256": "3c9060a5ed526a5ca8ef87d7d3c9babfa1c665011ca36247574d90b2618f1bf7"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "H2SO4.txt",
+    "size": 4640,
+    "publisher_md5": "12d3d1905d31a0b66b74010ac4d7234b",
+    "sha256": "9b84b329bd210cf34b160dab31230f2c0b75a8c88f8bdea16fa2d2b7acd8a3c2"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Hexene.txt",
+    "size": 7459,
+    "publisher_md5": "3851256d78f2cd117e317b3cff7dceeb",
+    "sha256": "73377026daa4135320e7f64a6bd2a622fcbb8e3f0eefc892d3232ad94ebc0a73"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Hibonite.txt",
+    "size": 134307,
+    "publisher_md5": "25402acb03bc41094849796868d308de",
+    "sha256": "3c41823e76f5f27158c11fe0bc7584d2d027c95cafac264bb07ec4c408496ae3"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "IceTholin.txt",
+    "size": 21146,
+    "publisher_md5": "47b660d85e85da862931e20af11915e3",
+    "sha256": "94250a168dc67a4061493c14c5d67a2e9f1dc7d3dbaa65e6914dd0bb03854556"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "KCl.txt",
+    "size": 7843,
+    "publisher_md5": "4277bd2f26b8c15f4523042173045181",
+    "sha256": "5c82dea4bf4c30da6a1d787bb272a7eb45d220881e962812db025775bd897189"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg2SiO4_Fe_poor.txt",
+    "size": 158523,
+    "publisher_md5": "bb9b3b91ca6b21275874bd64d26a35df",
+    "sha256": "f9f9207dd099ca85cdf4d0ce33ea855436009ce1757fcc405dc239be57f71ad7"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg2SiO4_Fe_rich.txt",
+    "size": 1461,
+    "publisher_md5": "f209ad0b40be3372fb7d775e71e6c453",
+    "sha256": "8a2758e446acea54d1a152ca26540cfd19be25fbcec156747ce8a5bbe9d795c0"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg2SiO4_amorph.txt",
+    "size": 7921,
+    "publisher_md5": "758c3c1134a48bf609eafea9dcbc7291",
+    "sha256": "a90ed6acfeedcfecace1ba4c928fc783596f9e70d2c377893de25f80ca31f9bb"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg2SiO4_amorph_sol_gel.txt",
+    "size": 189261,
+    "publisher_md5": "068f49d677fda8a4dacf046330a0f739",
+    "sha256": "a43d15d93f92a22e74d62354b52608298964482b7f0c293200ca826fdbd36c23"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg2SiO4_crystalline.txt",
+    "size": 92245,
+    "publisher_md5": "e62eccf1fc2c54ff089a7f5f0813bc2e",
+    "sha256": "e99bf5df215b16f14ceda8d455ec5484e74e288c8d48129a4ddc9b0c1b5f1f27"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg4Fe6SiO3_amorph_glass.txt",
+    "size": 4486,
+    "publisher_md5": "e31adeb9abfeb0848d2937428fd2d733",
+    "sha256": "6961524090e7390b2dda04d13c0981f9187f7433c606fa794eea36957969f500"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg5Fe5SiO3_amorph_glass.txt",
+    "size": 4486,
+    "publisher_md5": "851212cc58d5a8a9a8f7cb5de00e225e",
+    "sha256": "6b7b6ba8d9565672d873f706972e82bb037a5bb9bf63e65ace24b50c9a39c567"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg8Fe12SiO4_amorph_glass.txt",
+    "size": 4486,
+    "publisher_md5": "101d72dea0711c0c2cb06ed8edda3e62",
+    "sha256": "bfaa4eeeb0abce19a77d35822079fb2f0eb64fdda2d6f91fec40a1a2c3af4eb7"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Mg8Fe2SiO3_amorph_glass.txt",
+    "size": 4486,
+    "publisher_md5": "321492d3fcdecd239974c785c84dcf0c",
+    "sha256": "11242cb5281e8ec17eea1767169b9630037d9430ec6191af854ab7b06a5c4930"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MgAl2O4.txt",
+    "size": 909,
+    "publisher_md5": "0457b9d9944a74f1d09a8c1714d198bf",
+    "sha256": "e5421cbed76116ea4defc95b448b681f9824d4a3ee599806dc23102a2673e568"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MgFeSiO4_amorph_glass.txt",
+    "size": 4480,
+    "publisher_md5": "bf69c6a7e833bb0f7c8fd0a93af66c2e",
+    "sha256": "3cac1aeb686bc4645d17274b53b2f61066e35d42fae740c5ab94215507c64181"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MgO.txt",
+    "size": 18910,
+    "publisher_md5": "b96d1103bbfdd618d3377b0061449d0f",
+    "sha256": "b59ffd4d731daf82f77a095f03ba2a5142dfd38bda8dbe4f18e561c45c1b4a3c"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MgSiO3.txt",
+    "size": 2579,
+    "publisher_md5": "d58ac907f12e74fd3e86ba63b1f44b57",
+    "sha256": "99df571cf685abb710ff465a78e5e24438300778ee98303b72b94ccfec5728b9"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MgSiO3_amorph.txt",
+    "size": 7927,
+    "publisher_md5": "9d8005f35249fbae1945c847b4fddf46",
+    "sha256": "95c0e645b09f5bc340bf3552305290618a6e62a5acc154735f13d4411d748c1b"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MgSiO3_amorph_glass.txt",
+    "size": 4478,
+    "publisher_md5": "9bca3aaf715251f88a7fc6cf8c39a36b",
+    "sha256": "cea41125ba5eb475d92c310b52d8af28a8082f96a2b5fad26af9abc19f1f0820"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MgSiO3_crystalline.txt",
+    "size": 5369,
+    "publisher_md5": "37701e5482abb67f7c5c6b519de0600f",
+    "sha256": "228c610c7e39c8197e5f8d013f03c38d25a30ee2f58c1de3e42742c5d69e2113"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MgSiO3_sol_gel.txt",
+    "size": 165274,
+    "publisher_md5": "371837f7a7ef6fa0d48126803891263a",
+    "sha256": "5173375d846550a6f16d1435f975bb7a1f71d5e3439519db4d9b2fa3d1ae4885"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MnS.txt",
+    "size": 858,
+    "publisher_md5": "49deb0fc89dae45cde14c3aa351a6c3f",
+    "sha256": "f3ad8887f51357ca966b12023dcfc36f9ef9b6742f1445d38f5ae950590046c7"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MnS_KH.txt",
+    "size": 19759,
+    "publisher_md5": "5c4076cb00de761dd58dd77648ca2947",
+    "sha256": "0d345864267eb4762a196305e488dfa2c4121b19bfcd7379c853dafc5fcf3864"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "MnS_Mor.txt",
+    "size": 14959,
+    "publisher_md5": "4bf1ed54adb4acb1d0f187d7dce562a2",
+    "sha256": "cbfeb55a245d96c6894493405ab570d616c432878cc6dbcae8a80af29bc28f77"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "NH3.txt",
+    "size": 7140,
+    "publisher_md5": "fe13192d8435b662f529425a60f0c81d",
+    "sha256": "143848a6638d48beb47295da55ebbc833b358d5ba6675e896d777e5d179367d7"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "NH4SH.txt",
+    "size": 10385,
+    "publisher_md5": "428374348a65174c471842c5eab7baaa",
+    "sha256": "45c4db5658787a6953c6120d8d653e56baada2817cf90735614446a40528eae1"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Na2S.txt",
+    "size": 1255,
+    "publisher_md5": "9308cc524522e43f39d5815b4c8e5ac0",
+    "sha256": "db90bf5e4640a49b19e9db20bb57b626da7ef173818ba4be5b0124480c77e6e7"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "NaCl.txt",
+    "size": 10234,
+    "publisher_md5": "f6f639d3a54330d06820a339445f060b",
+    "sha256": "ad891bddb41053d308a6569eb6b3f1e8295cd762bb0464cd01e8d79d84d73d83"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "NanoDiamonds.txt",
+    "size": 2199,
+    "publisher_md5": "1dde311e118c0fe29442b0d7565f6fb0",
+    "sha256": "6a43099ad786e93c316dbfe6b950870a46381c5b2518b65169fc3f1a181e561f"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "S8.txt",
+    "size": 14430,
+    "publisher_md5": "ecc565f8af9e8828da220daa70d1d4c1",
+    "sha256": "47aee635835d5da4492422c0966f91f271af9c9b182a7aefb6065d7f916e5ffd"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Saturn-Phosphorus-Haze.txt",
+    "size": 75444,
+    "publisher_md5": "77ecc7a6754b2e3887b6707d9a2bf96a",
+    "sha256": "2392830dc02a68a7ff6fe3f8a71027b9285ecf1562268670b8d39194d43b186d"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "SiC.txt",
+    "size": 46947,
+    "publisher_md5": "6c22569ea84e054fb1c49c053f2c2927",
+    "sha256": "448ca698001ec55c49f60bf7cbae65f240163c49d4e7ad45d5232a369ca0a19a"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "SiO.txt",
+    "size": 6458,
+    "publisher_md5": "10681fc6e0fa3f860b294007756f451c",
+    "sha256": "95b81954dad216e9aebde98863c05ff1f5303da60a6afdbecdec4bc389f7dfec"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "SiO2.txt",
+    "size": 110140,
+    "publisher_md5": "332bb17b2ac925e79f19325ee318018b",
+    "sha256": "4f6f11c784685494251f160e146247d8f402fecfb85fbef984c2740391aee351"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "SiO2_alpha_palik.txt",
+    "size": 25963,
+    "publisher_md5": "bcb9bdab4f908c06cb04a73a23cb2756",
+    "sha256": "159d8af621b0a1fdc5fa032f798c037a6a4c0cc17ff3472ef73964d64d96f8bd"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "SiO2_amorph.txt",
+    "size": 17218,
+    "publisher_md5": "f52766cbc3679f973184cc3cb5ca7e30",
+    "sha256": "874dd1b0d843a0a430b728bb1b0897a69b9f776c0896935639034c1ac41f9c1b"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "SiO2_crystalline_2023.txt",
+    "size": 172810,
+    "publisher_md5": "492ba804c16efd0639863ee82cc28e57",
+    "sha256": "a6ea9de1a24905ed15c18382151b42f53f5ce359e8613f2942e9137e709f9828"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "SiO2_glass_palik.txt",
+    "size": 25789,
+    "publisher_md5": "9cb2ce36147f7c9cc6005b80c835f38c",
+    "sha256": "cc0c4487d06d465a36e95e20811f78fec0aa72ff5d73839ee7850bd85cb308e5"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Soot.txt",
+    "size": 1600,
+    "publisher_md5": "2a012522599af96a3c66a71922892ec9",
+    "sha256": "db1fa4074df070e0a79ac4bbbc908f5b26503c02d41cc652b162d28c7301b49d"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Soot_6mm.txt",
+    "size": 718,
+    "publisher_md5": "c895db20c20e26d97176995eab41d3c6",
+    "sha256": "c962c28bf7e58590ce9355666ed7eecba4fd78ee7f0e87b36ebc9c66c7a6b093"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Tholin-CO-0625.txt",
+    "size": 42459,
+    "publisher_md5": "a0e32f41854226dccf5effdbc42d4f95",
+    "sha256": "c2e0c1383c3a775ae7af9127a569fd572cb5f5cad64ba87047197584013dc47b"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Tholin-CO-1.txt",
+    "size": 43323,
+    "publisher_md5": "4f13e6bacff07e1d4d3c28294dabe2bb",
+    "sha256": "22461b688866d09dee7602f2af6a5de6bdb94ee81f9325fb6ca14c467edc3241"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "Tholin.txt",
+    "size": 4474,
+    "publisher_md5": "1eb3f87700fea7848c1871fed9971b7b",
+    "sha256": "8c14b8e78518083f6b956c892c6162a5e2acc3370885ff647a16be82488ad7c1"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "TiC.txt",
+    "size": 5506,
+    "publisher_md5": "4560211c5499298bf9b5e7bae0222fc5",
+    "sha256": "fc343cfdfa02db6d2333a4c0e971ad50485f5d2672cbc823e0fa2095384cd56c"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "TiO2_anatase.txt",
+    "size": 286715,
+    "publisher_md5": "ec981f6196122c086a09ca9ad5eb2b9f",
+    "sha256": "7ed811870c4515af499a704e3468dc70680be3cc038a035602a6f322a50b9736"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "TiO2_rutile.txt",
+    "size": 75333,
+    "publisher_md5": "31b102cde913599b06945ebb5b106034",
+    "sha256": "1ceb3fb7e0320bb98cd6272803ae645da4d8885ad35dd8ad116e1bcb2ba6f910"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "VO.txt",
+    "size": 6678,
+    "publisher_md5": "dd50c9bf2eb0464829b4aaee47e2ccd7",
+    "sha256": "b0809e9c0d8e64c744b4143d01eb7ac56b24e5a4773ed1a3c7c622a7de33ccec"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "ZnS.txt",
+    "size": 6491,
+    "publisher_md5": "9eb1fbb911f008a8ba9e04627245087b",
+    "sha256": "ee620ef8f1ea573f981c4bdc16933f9efb7cd0edd5069eeca23043bf31dee4ed"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "_license_poseidon.txt",
+    "size": 1494,
+    "publisher_md5": "808df3c15bcbfa770d942e4959dec744",
+    "sha256": "58ec4dd38aac37195ece3381541e861b02d17ce964475db5fe24e8f03882567e"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "_plots.pdf",
+    "size": 5108423,
+    "publisher_md5": "4c4829f2344084cf1acfe7118542a3e1",
+    "sha256": "af122a2e7a091ecf4ec88a54bfbec39eb9f03bace71f8d5ae73d0adc0a2c765f"
+  },
+  {
+    "record": 23000222,
+    "directory": "refractive",
+    "name": "_readme_poseidon",
+    "size": 6056,
+    "publisher_md5": "85042468fcd82334f0180893860e9ad0",
+    "sha256": "6f825856917482687f1591e4c5af3306839fa4564aca92d84fb41c7aa7e4013c"
+  },
+  {
+    "record": 15806626,
+    "directory": "parfiles",
+    "name": "h2o-co2_4000-5000.par",
+    "size": 4041900,
+    "publisher_md5": "5221521110adb35d671c5faa9a5972de",
+    "sha256": "755dacfaeaca867825eea1501ef39e74a78e0b982f7c9aeba64bb120ada49d29"
+  }
+]
