@@ -171,6 +171,16 @@ def main() -> None:
     carbonate.add_argument("--state", type=Path, required=True)
     carbonate.add_argument("--output", type=Path, required=True)
 
+    coupling = sub.add_parser("climate-carbon", help="Iterate native AGNI and surface carbonate equilibrium")
+    coupling.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    coupling.add_argument("--epoch-index", type=int, required=True)
+    coupling.add_argument("--state", type=Path, required=True)
+    coupling.add_argument("--julia", type=Path, required=True)
+    coupling.add_argument("--output", type=Path, required=True)
+    coupling.add_argument("--max-iterations", type=int, required=True)
+    coupling.add_argument("--relaxation", type=float, required=True)
+    coupling.add_argument("--tolerances", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "phreeqc-reaction":
@@ -360,6 +370,30 @@ def main() -> None:
         print(json.dumps({"output": str(args.output), "cases": [
             {k: v for k, v in case.items() if not isinstance(v, list)} for case in result["cases"]
         ]}, indent=2))
+        return
+
+    if args.command == "climate-carbon":
+        from irrimphysics.engines.climate_carbon import couple_epoch
+        from irrimphysics.physics.epochs import select_physical_epochs
+        from irrimphysics.physics.stellar import load_mesa_history
+        from irrimphysics.provenance import file_provenance
+
+        epochs = select_physical_epochs(load_mesa_history(cfg, root),
+            cfg.climate.epoch_flux_targets_earth,
+            deduplication_years=cfg.climate.epoch_deduplication_years)
+        if not 0 <= args.epoch_index < len(epochs):
+            raise ValueError("Epoch index outside selected physical epochs")
+        state = json.loads(args.state.read_text(encoding="utf-8"))
+        state["input_provenance"] = {
+            "scenario": file_provenance(resolve_repo_path(args.scenario, root)),
+            "mesa_track": file_provenance(resolve_repo_path(cfg.star.mesa_track, root)),
+            "state": file_provenance(args.state), "tolerances": file_provenance(args.tolerances)}
+        result = couple_epoch(cfg, epochs[args.epoch_index], state, root=root,
+                              julia=args.julia, output=args.output,
+                              max_iterations=args.max_iterations, relaxation=args.relaxation,
+                              tolerances=json.loads(args.tolerances.read_text(encoding="utf-8")))
+        print(json.dumps({"converged": result["converged"], "iterations": len(result["history"]),
+                          "output": str(args.output)}, indent=2))
         return
 
     if args.command == "carbonate-equilibrium":

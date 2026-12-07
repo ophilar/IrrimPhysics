@@ -709,3 +709,26 @@ transport and high-pressure mineral reactions remain separate.
 Native speciation does not evolve alkalinity or precipitate solids;
 do not add a net elemental transfer to the reservoir ledger without
 reconciling its initial stocks and other affected elements.
+
+### Conditional climate–surface carbon equilibrium
+
+`python -m irrimphysics climate-carbon --epoch-index <index> --state <state.json> --julia <executable> --output <fresh-dir> --max-iterations <n> --relaxation <fraction> --tolerances <tolerances.json>`
+
+Uses the existing carbonate-equilibrium input plus explicit background_vmr
+(N2, O2, H2O fractions of the non-CO2 gas), internal_heat_flux_w_m2 and
+interior_source. The background molar mass must agree with the composition.
+Use the existing initialized AGNI/SOCRATES installations and carbonate extra.
+Each iteration calculates carbon partition, writes a shared AGNI config
+with candidate pressure/composition, runs AGNI in an isolated directory,
+requires native solved/converged flags, and recalculates carbonate at
+native surface temperature. Damped temperature updates use the explicit
+relaxation. Required tolerance JSON keys are temperature_k,
+co2_partition_relative, co2_native_relative, surface_pressure_relative
+and max_vmr_absolute. No automatic tolerance relaxation. Each run records
+native outputs and residuals; the iteration cap raises on nonconvergence.
+AGNI can change near-surface composition through condensation; the
+native near-surface pressure proxy and VMR residuals must also pass.
+This remains a conditional one-epoch surface mixed-layer model, not
+a validated full water/carbon inventory or long-term climate trajectory.
+The shared AGNI config generator also separates repeated rising/falling
+flux crossings by epoch index and rejects out-of-range heat interpolation.

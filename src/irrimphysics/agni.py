@@ -29,31 +29,45 @@ def write_agni_config(
     path: str | Path,
     *,
     repo_root: str | Path = ".",
+    output_directory: Path | None = None,
 ) -> Path:
     ages, heat = _load_coupled(coupled_history)
-    q_int = float(np.interp(float(epoch["age_yr"]), ages, heat))
+    age = float(epoch["age_yr"])
+    if (not np.isfinite(ages).all() or not np.isfinite(heat).all()
+            or np.any(np.diff(ages) < 0) or np.any(heat < 0)
+            or not np.isfinite(age) or not ages[0] <= age <= ages[-1]):
+        raise ValueError("Invalid or uncovered AGNI interior heat history")
+    q_int = float(np.interp(age, ages, heat))
 
-    metrics = planet_metrics(cfg)
-    agni = cfg.climate.agni
-    h2o = agni.initial_h2o_vmr
+    h2o = cfg.climate.agni.initial_h2o_vmr
     dry_scale = 1.0 - h2o
     vmr = {
         species: frac * dry_scale for species, frac in cfg.atmosphere.dry_vmr.items()
     }
     vmr["H2O"] = h2o
-    vmr_text = ", ".join(f"{k}={v:.12g}" for k, v in vmr.items())
-
     root = Path(repo_root).resolve()
-    outdir = root / cfg.execution.output_root / "agni" / (
-        f"{epoch['kind']}_{epoch.get('target', 'state')}".replace(".", "_")
-    )
+    outdir = output_directory or (root / cfg.execution.output_root / "agni" /
+        f"{epoch['kind']}_{epoch.get('direction', 'state')}_{epoch['age_yr']}")
+    return write_agni_state(cfg, epoch, path, output_directory=outdir, q_int=q_int,
+                            vmr=vmr, surface_pressure_bar=cfg.atmosphere.surface_pressure_bar,
+                            initial_temperature_k=290.0)
+
+
+def write_agni_state(cfg: ScenarioConfig, epoch: dict, path: str | Path, *,
+                     output_directory: Path, q_int: float, vmr: dict[str, float],
+                     surface_pressure_bar: float, initial_temperature_k: float) -> Path:
+    """Shared native AGNI configuration for explicit candidate boundary states."""
+    metrics = planet_metrics(cfg)
+    agni = cfg.climate.agni
+    vmr_text = ", ".join(f"{k}={v:.12g}" for k, v in vmr.items())
+    outdir = output_directory.resolve()
     config_path = Path(path)
     config_path.parent.mkdir(parents=True, exist_ok=True)
 
     content = f"""title = "{cfg.name} {epoch['kind']}"
 
 [planet]
-    tmp_surf         = 290.0
+    tmp_surf         = {initial_temperature_k}
     instellation     = {S0 * float(epoch['irradiance_earth'])}
     albedo_b         = 0.0
     s0_fact          = 0.25
@@ -76,7 +90,7 @@ def write_agni_config(
     output_dir = "{outdir.as_posix()}"
 
 [composition]
-    p_surf      = {cfg.atmosphere.surface_pressure_bar}
+    p_surf      = {surface_pressure_bar}
     p_top       = 1e-5
     vmr_dict    = {{ {vmr_text} }}
     condensates = ["H2O"]
@@ -160,6 +174,8 @@ def write_selected_agni_configs(
                 coupled_history,
                 directory / f"epoch_{i:02d}_{target}.toml",
                 repo_root=repo_root,
+                output_directory=Path(repo_root).resolve() / cfg.execution.output_root / "agni" /
+                    f"epoch_{i:02d}_{target}",
             )
         )
     return paths
