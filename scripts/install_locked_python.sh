@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-python -c 'import platform, sys; assert sys.platform == "linux" and platform.machine() == "x86_64" and sys.version_info[:2] == (3, 12), "The reviewed wheel locks require Linux x86_64 and Python 3.12"'
+python -c 'import platform, sys; sys.exit(0 if sys.platform == "linux" and platform.machine() == "x86_64" and sys.version_info[:2] == (3, 12) else "The reviewed wheel locks require Linux x86_64 and Python 3.12")'
 for engine in vplanet exoplasim; do
     recorded="$(git rev-parse "HEAD:vendor/$engine")"
     actual="$(git -C "vendor/$engine" rev-parse HEAD)"
