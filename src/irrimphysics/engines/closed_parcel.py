@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 
 from irrimphysics.engines.phreeqc import run_reaction
+from irrimphysics.engines.parcel_restart import load_checkpoint, restart_text
 from irrimphysics.io import write_json
 from irrimphysics.provenance import file_provenance
 
@@ -35,7 +36,8 @@ def phase_balance(values: dict, expected: dict, *, relative: float, absolute_mol
 
 
 def build_case(state: dict, *, target_pressure_atm: float | None = None,
-               target_temperature_k: float | None = None) -> tuple[str, list[str]]:
+               target_temperature_k: float | None = None,
+               raw_state: str | None = None) -> tuple[str, list[str]]:
     """Construct one batch reaction, with no open gas or mineral boundary."""
     def number(name, *, positive=False):
         x = float(state[name])
@@ -84,6 +86,12 @@ def build_case(state: dict, *, target_pressure_atm: float | None = None,
     lines.extend(f"    {k} {v:.17g}" for k,v in gas.items())
     lines.append("EQUILIBRIUM_PHASES 1")
     lines.extend(f"    {k} 0 {v:.17g}" for k,v in solid.items())
+    if raw_state is not None:
+        if target_pressure_atm is None:
+            raise ValueError("Native restart requires a fixed-pressure target")
+        lines = [restart_text(raw_state).rstrip(), "GAS_PHASE_MODIFY 1",
+                 "    -type 0", f"    -total_p {target_pressure_atm:.17g}",
+                 "USE solution 1", "USE gas_phase 1", "USE equilibrium_phases 1"]
     if target_pressure_atm is not None:
         # Change the aqueous pressure in the reaction, not the initial solution.
         lines.extend(["REACTION_PRESSURE 1", f"    {target_pressure_atm:.17g}"])
@@ -114,15 +122,20 @@ def build_case(state: dict, *, target_pressure_atm: float | None = None,
                   "    -high_precision true", "    -user_punch true",
                   "USER_PUNCH 1", "    -headings " + " ".join(columns), "    -start"])
     lines.extend(f"    {10*(i+1)} {line}" for i,line in enumerate(basic))
-    lines.extend(["    -end", "END"])
+    lines.extend(["    -end", "SAVE solution 1", "SAVE gas_phase 1",
+                  "SAVE equilibrium_phases 1", "END", "DUMP",
+                  "    -file equilibrium.dmp", "    -solution 1",
+                  "    -gas_phase 1", "    -equilibrium_phases 1", "END"])
     return "\n".join(lines)+"\n", columns
 
 
 def run_closed_parcel(state: dict, *, executable: Path, database: Path, output: Path,
                       target_pressure_atm: float | None = None,
-                      target_temperature_k: float | None = None) -> dict:
+                      target_temperature_k: float | None = None,
+                      checkpoint: dict | None = None) -> dict:
+    raw = None if checkpoint is None else load_checkpoint(checkpoint,database,executable)
     case_text, columns = build_case(state, target_pressure_atm=target_pressure_atm,
-                                    target_temperature_k=target_temperature_k)
+                                    target_temperature_k=target_temperature_k,raw_state=raw)
     expected = {e: float(v) for e,v in state["expected_element_mol"].items()}
     relative = float(state["element_relative_tolerance"])
     absolute = float(state["element_absolute_tolerance_mol"])
@@ -148,7 +161,12 @@ def run_closed_parcel(state: dict, *, executable: Path, database: Path, output: 
     if target_temperature_k is not None and not isclose(
             values["temperature_k"], target_temperature_k, rel_tol=1e-9, abs_tol=1e-8):
         raise ValueError("Native reaction temperature differs from requested target")
+    saved = output/"native/equilibrium.dmp"
+    restart_text(saved.read_text(encoding="utf-8"))
+    evidence = {"file":file_provenance(saved),"database":result["inputs"]["database"],
+                "executable":result["inputs"]["executable"]}
     report = {"state": state, "target_pressure_atm": target_pressure_atm,
+              "checkpoint":evidence,"restart_input":checkpoint,
               "temperature_k": values["temperature_k"], "gas_mol": gas_mol,
               "native": file_provenance(output/"native/summary.json"),
               "element_balance": balance, "gas_pressure_atm": values["gas_pressure_atm"],

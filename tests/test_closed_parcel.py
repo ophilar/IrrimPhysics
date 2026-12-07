@@ -35,7 +35,7 @@ def test_native_case_is_finite():
     assert "Calcite 0 0.01" in case
     assert 'SYS("C", zcount, zname$, ztype$, zamount)' in case
     assert "C_solid" in columns
-    assert case.count("\nEND\n") == 1
+    assert case.count("\nEND\n") == 2
     s = state()
     s["initial_mineral_mol"] = {"CO2(g)":1}
     with pytest.raises(ValueError):

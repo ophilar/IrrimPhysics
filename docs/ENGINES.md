@@ -1022,3 +1022,22 @@ not a fully autonomous planetary evolution model. Reconstructing
 native initial states after arbitrary chemical transfers and native
 integration validation remain gates. The trajectory is an output,
 not a mutation of canonical Irrim state.
+
+### Native closed-parcel restart
+
+Each successful closed-parcel evaluation saves solution, gas phase
+and equilibrium phases (ID 1) through native SAVE and DUMP. The
+checkpoint carries executable/database hashes. Later pressure and
+temperature trials may reload those three native raw entities,
+modify the gas target pressure without reinitializing the gas
+moles, and use native reaction pressure/temperature controls.
+Only the generated three-phase checkpoint is supported. Every
+trial still checks the independent elemental totals.
+
+For planetary-parcel-evolution, omit state in a later epoch to reuse
+the previous accepted native equilibrium when all participating
+reservoir stocks are exactly unchanged since that equilibrium.
+A transfer changing these stocks requires an explicit new state:
+elemental masses alone cannot reconstruct molecular, redox or
+mineral speciation. No silent fallback or approximate reconstruction.
+Native dump/reload integration testing is required before qualification.

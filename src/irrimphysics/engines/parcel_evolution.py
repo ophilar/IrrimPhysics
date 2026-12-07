@@ -4,6 +4,7 @@ from math import fsum, isfinite
 from pathlib import Path
 
 from irrimphysics.engines.parcel_climate import couple_parcel
+from irrimphysics.engines.parcel_restart import unchanged_parcel
 from irrimphysics.io import write_json
 from irrimphysics.physics.phase_transition import accept_equilibrium
 from irrimphysics.physics.reservoirs import evolve_reservoirs
@@ -38,23 +39,37 @@ def evolve_parcels(cfg, stellar, plan, *, root: Path, julia: Path, executable: P
     report = {"scenario":cfg.name,"inputs":inputs,"initial_element_totals_kg":totals,
               "initial_kg":inventory,"history":[],"complete":False,
               "limitations":["Quasi-static equilibria at prescribed ages with piecewise-constant supplied transfers.",
-                             "Each epoch requires independently specified native initialization consistent with evolved stocks.",
+                             "Native checkpoints carry unchanged chemical stocks; transfers changing them require an explicit new chemical initialization.",
                              "Equilibrium redistributions must meet the existing ledger conservation tolerance.",
-                             "No native state reconstruction, autonomous flux generation or time-step error estimator."]}
+                             "No arbitrary chemical transfer reconstruction, autonomous flux generation or time-step error estimator."]}
     write_json(output/"summary.json",report)
+    previous_checkpoint = None
+    previous_inventory = None
+    state = None
     for i,(entry,epoch) in enumerate(zip(entries,epochs,strict=True)):
         age = epoch["age_yr"]
         local = {**shared,"age_yr":age,"climate":entry["climate"]}
         ledger = {"initial_element_totals_kg":totals,
                   "history":[{"age_yr":age,"inventory_kg":inventory}]}
         directory = output/f"epoch_{i:04d}"
-        coupled = couple_parcel(cfg,epoch,entry["state"],ledger,local,root=root,julia=julia,
-                               executable=executable,database=database,output=directory)
+        if "state" in entry:
+            state = entry["state"]
+            checkpoint = None
+        else:
+            if previous_checkpoint is None:
+                raise ValueError("First epoch requires explicit native initialization")
+            unchanged_parcel(previous_inventory,inventory,participating)
+            checkpoint = previous_checkpoint
+        coupled = couple_parcel(cfg,epoch,state,ledger,local,root=root,julia=julia,
+                               executable=executable,database=database,output=directory,
+                               checkpoint=checkpoint)
         if not coupled["converged"]:
             raise RuntimeError("Unconverged multiphase climate")
         candidate = coupled["qualification"]["candidate_inventory_kg"]
         accepted = accept_equilibrium(inventory,candidate,totals,participating=participating)
         inventory = accepted["inventory_kg"]
+        previous_inventory = inventory
+        previous_checkpoint = coupled["qualification"]["chemical_state"]["checkpoint"]
         node = {"age_yr":age,"epoch":epoch,**accepted,
                 "native_summary":file_provenance(directory/"summary.json")}
         report["history"].append(node)

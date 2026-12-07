@@ -10,7 +10,7 @@ from irrimphysics.provenance import file_provenance
 
 
 def couple_parcel(cfg, epoch, state, ledger, plan, *, root: Path, julia: Path,
-                  executable: Path, database: Path, output: Path):
+                  executable: Path, database: Path, output: Path, checkpoint: dict | None = None):
     controls = plan["climate"]
     temperature = float(controls["initial_temperature_k"])
     lo, hi = map(float, controls["temperature_bounds_k"])
@@ -47,7 +47,8 @@ def couple_parcel(cfg, epoch, state, ledger, plan, *, root: Path, julia: Path,
         directory = output/f"iteration_{i:03d}"
         directory.mkdir()
         chemistry = solve_planetary_parcel(cfg,state,ledger,plan,executable=executable,
-            database=database,output=directory/"chemistry",target_temperature_k=temperature)
+            database=database,output=directory/"chemistry",target_temperature_k=temperature,
+            checkpoint=checkpoint)
         candidate = chemistry["qualification"]
         chemical = candidate["chemical_state"]
         composition = gas_mixture(chemical["gas_mol"],chemical["element_balance"],
