@@ -732,3 +732,25 @@ This remains a conditional one-epoch surface mixed-layer model, not
 a validated full water/carbon inventory or long-term climate trajectory.
 The shared AGNI config generator also separates repeated rising/falling
 flux crossings by epoch index and rejects out-of-range heat interpolation.
+
+### Carbon-driven climate history
+
+`python -m irrimphysics climate-carbon-history --ledger <reservoir-evolution-output.json> --plan <plan.json> --julia <executable> --output <fresh-dir>`
+
+The plan specifies mixed_ocean_reservoir, max_iterations, relaxation,
+tolerances (as for climate-carbon), and epochs: a chronological list
+of objects containing epoch_index and state. Each state supplies the
+usual climate-carbon inputs except mobile_carbon_kg, which is derived
+from the ledger's atmosphere and specified mixed-ocean carbon masses.
+The ledger includes space; total carbon conservation is checked at
+every node, with no extrapolation. Sample stocks using the existing
+piecewise-linear history interpolation, consistent with constant
+transfer rates per ledger interval. No duplicate initial carbon input.
+Every snapshot must converge under its declared coupling tolerances.
+The summary records climate, carbonate speciation, redistribution
+relative to the ledger and native evidence. The prescribed history is
+not mutated or fed back into rate calculations. Other elemental
+inventories are not validated against the climate gas profile here.
+Only independently qualified mixed-ocean states are appropriate.
+This is a quasi-static, one-way reservoir-driven climate trajectory,
+not a self-consistent weathering/volcanism/escape evolution model.
