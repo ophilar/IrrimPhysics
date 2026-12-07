@@ -13,6 +13,7 @@ dependencies = [
   "scipy>=1.13",
   "pydantic>=2.8",
   "PyYAML>=6.0",
+  "defusedxml==0.7.1",
 ]
 
 [project.optional-dependencies]

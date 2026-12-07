@@ -63,3 +63,20 @@ def engine_provenance(repo_root: str | Path) -> dict[str, str | None]:
         p = root / "vendor" / name
         result[f"{name}_commit"] = _checkout_commit(p)
     return result
+
+
+def verify_vendor_checkout(path: Path, name: str) -> str:
+    """Require the clean, recorded submodule revision before executing its code."""
+    path = path.resolve(strict=True)
+    root = path.parent.parent
+    if path != root / "vendor" / name or _checkout_commit(root) is None:
+        raise ValueError(f"Expected a recorded vendor checkout: {name}")
+    entry = _git(["ls-tree", "HEAD", "--", f"vendor/{name}"], root)
+    fields = entry.split() if entry else []
+    actual = _checkout_commit(path)
+    if len(fields) != 4 or fields[:2] != ["160000", "commit"] or fields[2] != actual:
+        raise ValueError(f"Vendor revision differs from the committed gitlink: {name}")
+    status = _git(["status", "--porcelain", "--untracked-files=all"], path)
+    if status != "":
+        raise ValueError(f"Vendor checkout must be clean: {name}")
+    return actual

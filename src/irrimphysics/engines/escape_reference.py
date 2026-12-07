@@ -38,13 +38,13 @@ def run_escape_reference(checkout: Path, output: Path) -> dict:
                 "checkout_commit": commit, "inputs": inputs,
                 "runtime": python_provenance(), "command": command}
     write_json(output / "manifest.json", manifest)
-    completed = subprocess.run(command, cwd=output, capture_output=True, text=True)
+    completed = subprocess.run(command, cwd=output, capture_output=True, text=True, timeout=14400)
     (output / "stdout.txt").write_text(completed.stdout, encoding="utf-8")
     (output / "stderr.txt").write_text(completed.stderr, encoding="utf-8")
     completed.check_returncode()
     report = output / "regression.xml"
-    from xml.etree import ElementTree
-    suites = ElementTree.parse(report).getroot()
+    from defusedxml import ElementTree
+    suites = ElementTree.parse(report, forbid_dtd=True).getroot()
     cases = list(suites.iter("testcase"))
     if not cases or any(any(case.find(tag) is not None for tag in ("failure", "error", "skipped"))
                         for case in cases):

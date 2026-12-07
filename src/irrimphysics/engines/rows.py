@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize_scalar
 
+from irrimphysics.provenance import verify_vendor_checkout
+
 
 @dataclass(frozen=True)
 class RowsResult:
@@ -35,6 +37,7 @@ def _cwd(path: Path):
 
 @lru_cache(maxsize=4)
 def _load_callable(rows_root: Path):
+    verify_vendor_checkout(rows_root, "rows")
     notebook = rows_root / "Interior_Structure.ipynb"
     obj = json.loads(notebook.read_text(encoding="utf-8"))
     code_cells = [
