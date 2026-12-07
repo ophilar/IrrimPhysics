@@ -915,3 +915,29 @@ Do not feed it into AGNI or the carbon feedback model without
 qualifying the gas species, phase stability, spectral compatibility
 and non-equilibrium chemistry. Native data ranges do not guarantee
 ideal-gas validity at all pressures.
+
+### Finite gas–aqueous–mineral equilibrium parcel
+
+`python -m irrimphysics closed-parcel --state <state.json> --executable <phreeqc> --database <database.dat> --output <fresh-dir>`
+
+Reuse native PHREEQC fixed-volume GAS_PHASE and finite EQUILIBRIUM_PHASES
+(USGS Example 7, https://water.usgs.gov/water-resources/software/PHREEQC/documentation/phreeqc3-html/phreeqc3-69.htm).
+State: water_kg, temperature_c, aqueous_pressure_atm, initial_ph,
+initial_pe, headspace_l, aqueous_mol_per_kg_water (element or redox
+state), initial_gas_partial_pressure_atm (native gas phase names),
+initial_mineral_mol (finite mineral amounts, equilibrium SI zero),
+expected_element_mol (independent complete elemental budget including
+water and initial gas EOS, at least H/O/C), element_relative_tolerance,
+element_absolute_tolerance_mol and source. No external open-phase or
+infinite mineral reservoir is generated. PHREEQC SYS five-argument
+native accounting partitions elemental moles by aqueous, gas and
+pure mineral phases. Check both total and phase sum against declared
+independent budgets; reject additional phases. The gas pressure can
+change at fixed headspace volume. This is a finite laboratory-style
+parcel, not the hydrostatic planetary atmosphere; do not scale up
+without a validated geometry and coupled transport model. The input
+partial pressures initialize native gas moles using the selected EOS;
+expected totals must independently account for this and the initial
+aqueous H/O/acid-base state. Native execution remains a qualification
+gate; unit tests cover input generation and accounting, not geochemical
+solver accuracy. 

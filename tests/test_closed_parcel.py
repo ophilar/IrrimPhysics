@@ -1,0 +1,42 @@
+import pytest
+from irrimphysics.engines.closed_parcel import phase_balance, build_case
+
+
+def values():
+    return {"C_total":10, "C_aqueous":3, "C_gas":2, "C_solid":5, "C_other":0}
+
+
+def test_finite_phase_balance():
+    result = phase_balance(values(),{"C":10},relative=1e-8,absolute_mol=0)
+    assert result["C"]["phase_mol"]["solid"] == 5
+    assert result["C"]["residual_mol"] == 0
+
+
+@pytest.mark.parametrize("key,value", [("C_total",11),("C_solid",4),("C_other",1),("C_gas",-1)])
+def test_reject_bad_phase_balance(key,value):
+    data = values()
+    data[key] = value
+    with pytest.raises(ValueError):
+        phase_balance(data,{"C":10},relative=1e-8,absolute_mol=0)
+
+
+def state():
+    return {"water_kg":1,"temperature_c":25,"aqueous_pressure_atm":1,
+            "headspace_l":1,"initial_ph":7,"initial_pe":4,"source":"test parcel",
+            "aqueous_mol_per_kg_water":{"Ca":.001},
+            "initial_gas_partial_pressure_atm":{"CO2(g)":.01,"H2O(g)":0},
+            "initial_mineral_mol":{"Calcite":.01},
+            "expected_element_mol":{"C":.01,"Ca":.011,"H":111,"O":56}}
+
+
+def test_native_case_is_finite():
+    case, columns = build_case(state())
+    assert "-fixed_volume" in case
+    assert "Calcite 0 0.01" in case
+    assert 'SYS("C", zcount, zname$, ztype$, zamount)' in case
+    assert "C_solid" in columns
+    assert case.count("\nEND\n") == 1
+    s = state()
+    s["initial_mineral_mol"] = {"CO2(g)":1}
+    with pytest.raises(ValueError):
+        build_case(s)

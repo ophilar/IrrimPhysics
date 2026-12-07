@@ -202,8 +202,19 @@ def main() -> None:
     for name in ("state", "mechanism", "output"):
         gas_equilibrium.add_argument("--" + name, type=Path, required=True)
 
+    parcel = sub.add_parser("closed-parcel", help="Solve finite PHREEQC gas–aqueous–mineral equilibrium")
+    for name in ("state", "executable", "database", "output"):
+        parcel.add_argument("--" + name, type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "closed-parcel":
+        from irrimphysics.engines.closed_parcel import run_closed_parcel
+
+        print(json.dumps(run_closed_parcel(json.loads(args.state.read_text(encoding="utf-8")),
+                         executable=args.executable, database=args.database, output=args.output), indent=2))
+        return
+
     if args.command == "phreeqc-reaction":
         from irrimphysics.engines.phreeqc import run_reaction
 
