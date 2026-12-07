@@ -8,7 +8,8 @@ from irrimphysics.io import write_json
 from irrimphysics.provenance import file_provenance
 
 
-def solve_planetary_parcel(cfg, state, ledger, plan, *, executable: Path, database: Path, output: Path):
+def solve_planetary_parcel(cfg, state, ledger, plan, *, executable: Path, database: Path, output: Path,
+                           target_temperature_k: float | None = None):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     inputs = {"executable": file_provenance(executable), "database": file_provenance(database)}
@@ -21,8 +22,10 @@ def solve_planetary_parcel(cfg, state, ledger, plan, *, executable: Path, databa
             raise ValueError("Native input changed between pressure trials")
         directory = output / f"trial_{len(report['trials']):04d}"
         parcel = run_closed_parcel(state, executable=executable, database=database,
-                                   output=directory, target_pressure_atm=target/PA_PER_ATM)
+                                   output=directory, target_pressure_atm=target/PA_PER_ATM,
+                                   target_temperature_k=target_temperature_k)
         candidate = parcel_projection(cfg, parcel, ledger, plan)
+        candidate["chemical_state"] = parcel
         report["trials"].append({"target_pressure_pa": target,
                                   "native_pressure_pa": candidate["native_pressure_pa"],
                                   "hydrostatic_pressure_pa": candidate["hydrostatic_pressure_pa"],

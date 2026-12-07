@@ -54,13 +54,13 @@ def read_agni_boundary(path: Path) -> dict:
         by_gas = np.transpose(np.asarray(x[:], dtype=float),
                               (x.dimensions.index("ngases"), x.dimensions.index("nlev_c")))
         vmr = dict(zip(names, by_gas[:, int(np.argmax(p))].tolist(), strict=True))
-        if ("CO2" not in vmr or len(vmr) != len(names)
+        if (not vmr or len(vmr) != len(names)
                 or any(not isfinite(v) or v < 0 for v in vmr.values())
                 or not isclose(sum(vmr.values()), 1, rel_tol=0, abs_tol=1e-5)):
             raise ValueError("Invalid native AGNI near-surface composition")
         pressure = float(np.max(edge))
         return {"temperature_k": temperature, "pressure_pa": pressure,
-                "lowest_cell_vmr": vmr, "co2_partial_pressure_proxy_pa": pressure * vmr["CO2"]}
+                "lowest_cell_vmr": vmr, "co2_partial_pressure_proxy_pa": pressure * vmr.get("CO2", 0.0)}
 
 
 def residuals(candidate, native, updated, vmr):
@@ -76,21 +76,12 @@ def residuals(candidate, native, updated, vmr):
     }
 
 
-def couple_epoch(cfg, epoch: dict, state: dict, *, root: Path, julia: Path, output: Path,
-                 max_iterations: int, relaxation: float, tolerances: dict) -> dict:
-    import netCDF4  # fail before expensive native execution if unavailable
+def agni_context(root: Path, julia: Path):
+    """Resolve the shared native climate engine and spectral input provenance."""
+    import netCDF4
 
-    keys = {"temperature_k", "co2_partition_relative", "co2_native_relative",
-            "surface_pressure_relative", "max_vmr_absolute"}
-    if (set(tolerances) != keys or any(not isfinite(v) or v <= 0 for v in tolerances.values())
-            or max_iterations < 1 or not 0 < relaxation <= 1):
-        raise ValueError("Require explicit positive coupling tolerances, iteration cap and relaxation")
-    heat = float(state["internal_heat_flux_w_m2"])
-    if not isfinite(heat) or heat < 0 or not state["interior_source"].strip():
-        raise ValueError("Require explicit native interior heat and provenance")
     root = root.resolve()
     julia = julia.resolve(strict=True)
-    output = output.resolve()
     engine = engine_provenance(root)
     if not engine["agni_commit"] or not engine["socrates_commit"]:
         raise ValueError("Require initialized native AGNI and SOCRATES checkouts")
@@ -99,6 +90,38 @@ def couple_epoch(cfg, epoch: dict, state: dict, *, root: Path, julia: Path, outp
     inputs = {"julia": file_provenance(julia), "agni_script": file_provenance(script),
               "spectral_file": file_provenance(spectral),
               "spectral_coefficients": file_provenance(Path(str(spectral) + "_k"))}
+    return root, julia, script, engine, inputs
+
+
+def run_agni_boundary(cfg, epoch, *, root, julia, script, directory, heat, vmr,
+                      pressure_pa, temperature):
+    config = write_agni_state(cfg, epoch, directory / "agni.toml",
+                              output_directory=directory / "native", q_int=heat,
+                              vmr=vmr, surface_pressure_bar=pressure_pa/1e5,
+                              initial_temperature_k=temperature)
+    env = {**os.environ, "RAD_DIR": str(root / "vendor/socrates"),
+           "RAD_BIN": str(root / "vendor/socrates/bin") + "/",
+           "FC_DIR": str(root / "vendor/agni/fastchem")}
+    with (directory / "stdout.txt").open("w") as stdout, (directory / "stderr.txt").open("w") as stderr:
+        subprocess.run([str(julia), "--project=" + str(script.parent), str(script), str(config)],
+                       cwd=root, env=env, stdout=stdout, stderr=stderr, check=True)
+    native_path = directory / "native/atm.nc"
+    native = read_agni_boundary(native_path)
+    return native, {"configuration": file_provenance(config), "native_output": file_provenance(native_path)}
+
+
+def couple_epoch(cfg, epoch: dict, state: dict, *, root: Path, julia: Path, output: Path,
+                 max_iterations: int, relaxation: float, tolerances: dict) -> dict:
+    keys = {"temperature_k", "co2_partition_relative", "co2_native_relative",
+            "surface_pressure_relative", "max_vmr_absolute"}
+    if (set(tolerances) != keys or any(not isfinite(v) or v <= 0 for v in tolerances.values())
+            or max_iterations < 1 or not 0 < relaxation <= 1):
+        raise ValueError("Require explicit positive coupling tolerances, iteration cap and relaxation")
+    heat = float(state["internal_heat_flux_w_m2"])
+    if not isfinite(heat) or heat < 0 or not state["interior_source"].strip():
+        raise ValueError("Require explicit native interior heat and provenance")
+    root, julia, script, engine, inputs = agni_context(root, julia)
+    output = output.resolve()
     output.mkdir(parents=True, exist_ok=False)
     report = {"epoch": epoch, "scenario": cfg.name, "state": state, "engine": engine,
               "inputs": inputs, "tolerances": tolerances, "relaxation": relaxation,
@@ -116,20 +139,12 @@ def couple_epoch(cfg, epoch: dict, state: dict, *, root: Path, julia: Path, outp
         vmr = candidate_vmr(state, candidate["atmosphere"]["co2_vmr"])
         iteration = output / f"iteration_{i:03d}"
         iteration.mkdir()
-        config = write_agni_state(cfg, epoch, iteration / "agni.toml",
-                                  output_directory=iteration / "native", q_int=heat,
-                                  vmr=vmr, surface_pressure_bar=candidate["atmosphere"]["pressure_pa"]/1e5,
-                                  initial_temperature_k=temperature)
-        env = {**os.environ, "RAD_DIR": str(root / "vendor/socrates"),
-               "RAD_BIN": str(root / "vendor/socrates/bin") + "/",
-               "FC_DIR": str(root / "vendor/agni/fastchem")}
-        with (iteration / "stdout.txt").open("w") as stdout, (iteration / "stderr.txt").open("w") as stderr:
-            subprocess.run([str(julia), "--project=" + str(script.parent), str(script), str(config)],
-                           cwd=root, env=env, stdout=stdout, stderr=stderr, check=True)
-        native_path = iteration / "native/atm.nc"
-        native = read_agni_boundary(native_path)
+        native, evidence = run_agni_boundary(cfg, epoch, root=root, julia=julia, script=script,
+                                             directory=iteration, heat=heat, vmr=vmr,
+                                             pressure_pa=candidate["atmosphere"]["pressure_pa"],
+                                             temperature=temperature)
         node = {"iteration": i, "carbonate": candidate, "native": native,
-                "configuration": file_provenance(config), "native_output": file_provenance(native_path)}
+                **evidence}
         report["history"].append(node)
         write_json(output / "summary.json", report)
         updated = partition_carbon(cfg, {**state, "temperature_k": native["temperature_k"]})

@@ -1,7 +1,7 @@
 """Closed finite gas–aqueous–mineral parcel using native PHREEQC."""
 from __future__ import annotations
 
-from math import fsum, isfinite
+from math import fsum, isfinite, isclose
 from pathlib import Path
 import re
 
@@ -34,7 +34,8 @@ def phase_balance(values: dict, expected: dict, *, relative: float, absolute_mol
     return report
 
 
-def build_case(state: dict, *, target_pressure_atm: float | None = None) -> tuple[str, list[str]]:
+def build_case(state: dict, *, target_pressure_atm: float | None = None,
+               target_temperature_k: float | None = None) -> tuple[str, list[str]]:
     """Construct one batch reaction, with no open gas or mineral boundary."""
     def number(name, *, positive=False):
         x = float(state[name])
@@ -86,8 +87,15 @@ def build_case(state: dict, *, target_pressure_atm: float | None = None) -> tupl
     if target_pressure_atm is not None:
         # Change the aqueous pressure in the reaction, not the initial solution.
         lines.extend(["REACTION_PRESSURE 1", f"    {target_pressure_atm:.17g}"])
-    columns = ["gas_pressure_atm", "water_kg", "ph_final"]
-    basic = ['PUNCH GAS_P, TOT("water"), -LA("H+")']
+    if target_temperature_k is not None:
+        if not isfinite(target_temperature_k) or target_temperature_k <= 0:
+            raise ValueError("Require positive finite reaction temperature")
+        lines.extend(["REACTION_TEMPERATURE 1", f"    {target_temperature_k-273.15:.17g}"])
+    columns = ["gas_pressure_atm", "water_kg", "ph_final", "temperature_k"]
+    basic = ['PUNCH GAS_P, TOT("water"), -LA("H+"), TK']
+    for i, name in enumerate(sorted(gas)):
+        columns.append(f"gas_mol_{i}")
+        basic.append(f'PUNCH GAS("{name}")')
     for e in sorted(expected):
         columns.extend([f"{e}_total", *(f"{e}_{p}" for p in PHASES)])
         basic.extend([
@@ -111,8 +119,10 @@ def build_case(state: dict, *, target_pressure_atm: float | None = None) -> tupl
 
 
 def run_closed_parcel(state: dict, *, executable: Path, database: Path, output: Path,
-                      target_pressure_atm: float | None = None) -> dict:
-    case_text, columns = build_case(state, target_pressure_atm=target_pressure_atm)
+                      target_pressure_atm: float | None = None,
+                      target_temperature_k: float | None = None) -> dict:
+    case_text, columns = build_case(state, target_pressure_atm=target_pressure_atm,
+                                    target_temperature_k=target_temperature_k)
     expected = {e: float(v) for e,v in state["expected_element_mol"].items()}
     relative = float(state["element_relative_tolerance"])
     absolute = float(state["element_absolute_tolerance_mol"])
@@ -131,7 +141,15 @@ def run_closed_parcel(state: dict, *, executable: Path, database: Path, output: 
     balance = phase_balance(values, expected, relative=relative, absolute_mol=absolute)
     if values["gas_pressure_atm"] <= 0 or values["water_kg"] <= 0:
         raise ValueError("Require a surviving gas and aqueous phase")
+    gas_mol = {name: values[f"gas_mol_{i}"] for i,name in
+               enumerate(sorted(state["initial_gas_partial_pressure_atm"]))}
+    if any(not isfinite(v) or v < 0 for v in gas_mol.values()) or fsum(gas_mol.values()) <= 0:
+        raise ValueError("Invalid or absent native gas phase")
+    if target_temperature_k is not None and not isclose(
+            values["temperature_k"], target_temperature_k, rel_tol=1e-9, abs_tol=1e-8):
+        raise ValueError("Native reaction temperature differs from requested target")
     report = {"state": state, "target_pressure_atm": target_pressure_atm,
+              "temperature_k": values["temperature_k"], "gas_mol": gas_mol,
               "native": file_provenance(output/"native/summary.json"),
               "element_balance": balance, "gas_pressure_atm": values["gas_pressure_atm"],
               "water_kg": values["water_kg"], "ph_final": values["ph_final"],

@@ -216,6 +216,11 @@ def main() -> None:
     for name in ("state", "ledger", "plan", "executable", "database", "output"):
         pressure_solve.add_argument("--" + name, type=Path, required=True)
 
+    pclimate = sub.add_parser("planetary-parcel-climate", help="Couple finite parcel chemistry with native climate")
+    pclimate.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    for name in ("state", "ledger", "plan", "executable", "database", "julia", "output"):
+        pclimate.add_argument("--" + name, type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "closed-parcel":
@@ -490,6 +495,21 @@ def main() -> None:
                               tolerances=json.loads(args.tolerances.read_text(encoding="utf-8")))
         print(json.dumps({"converged": result["converged"], "iterations": len(result["history"]),
                           "output": str(args.output)}, indent=2))
+        return
+
+    if args.command == "planetary-parcel-climate":
+        from dataclasses import asdict
+        from irrimphysics.engines.parcel_climate import couple_parcel
+        from irrimphysics.physics.stellar import load_mesa_history, sample_stellar_state
+
+        plan = json.loads(args.plan.read_text(encoding="utf-8"))
+        epoch = {"kind":"parcel_climate", **asdict(sample_stellar_state(
+            load_mesa_history(cfg,root),float(plan["age_yr"])))}
+        result = couple_parcel(cfg,epoch,json.loads(args.state.read_text(encoding="utf-8")),
+            json.loads(args.ledger.read_text(encoding="utf-8")),plan,root=root,julia=args.julia,
+            executable=args.executable,database=args.database,output=args.output)
+        print(json.dumps({"converged":result["converged"],"iterations":len(result["history"]),
+                          "output":str(args.output)},indent=2))
         return
 
     if args.command == "solve-planetary-parcel":

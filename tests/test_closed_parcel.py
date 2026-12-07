@@ -40,3 +40,11 @@ def test_native_case_is_finite():
     s["initial_mineral_mol"] = {"CO2(g)":1}
     with pytest.raises(ValueError):
         build_case(s)
+
+
+def test_reaction_temperature_preserves_initial_state():
+    case, columns = build_case(state(),target_pressure_atm=2,target_temperature_k=310)
+    assert "temp 25" in case and "-temperature 25" in case
+    assert "REACTION_PRESSURE 1" in case and "REACTION_TEMPERATURE 1" in case
+    assert 'PUNCH GAS("CO2(g)")' in case
+    assert "temperature_k" in columns

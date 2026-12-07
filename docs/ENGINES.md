@@ -981,3 +981,24 @@ A surviving gas and water phase is required; a bracket crossing phase
 disappearance is not supported. This is a fixed-temperature replicated
 parcel model, not a global circulation or stability solution. Native
 execution remains a qualification gate.
+
+### Conditional planetary parcel climate coupling
+
+`python -m irrimphysics planetary-parcel-climate --state <parcel.json> --ledger <ledger.json> --plan <plan.json> --executable <phreeqc> --database <database.dat> --julia <julia> --output <fresh-dir>`
+
+Use existing pressure-solve inputs plus plan.climate: initial_temperature_k,
+temperature_bounds_k, relaxation, max_iterations, internal_heat_flux_w_m2,
+interior_source, qualified_spectral_species, spectral_source, and tolerances
+(temperature_k, pressure_relative, vmr_absolute). Native PHREEQC reaction
+temperature changes independently of the initial solution and headspace
+temperature, so no initial gas-mole rescaling occurs. Export native GAS
+moles and verify molecular stoichiometry against the gas-phase elemental
+totals. Only explicitly qualified neutral formula-named gas species in
+the existing wet AGNI spectral domain are accepted. Run the shared AGNI
+boundary solver at the hydrostatically closed pressure and chemistry VMR.
+Iterate damped surface temperature until native temperature, pressure,
+and deepest-cell gas composition all meet declared tolerances. Preserve
+each native trial and the final candidate redistribution. This is a
+conditional replicated surface-parcel equilibrium, not a vertically
+integrated elemental inventory or fully coupled time evolution. Native
+PHREEQC/AGNI qualification is required.
