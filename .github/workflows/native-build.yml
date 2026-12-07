@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/native-build.yml
       - scripts/build_agni_native.sh
+      - scripts/build_socrates.sh
       - vendor/socrates
       - vendor/fastchem
 permissions:
