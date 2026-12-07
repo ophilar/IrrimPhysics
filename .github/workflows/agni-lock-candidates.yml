@@ -1,10 +1,20 @@
-name: AGNI lock candidates
+name: AGNI dependency qualification
 on:
   workflow_dispatch:
+    inputs:
+      refresh_data:
+        description: Recompute candidate scientific-data lock
+        type: boolean
+        default: false
+  schedule:
+    - cron: '47 5 * * 1'
   push:
     branches: [main]
     paths:
       - .github/workflows/agni-lock-candidates.yml
+      - scripts/audit_julia_manifest.py
+      - locks/agni-Manifest.toml
+      - vendor/agni
 permissions:
   contents: read
 jobs:
@@ -21,10 +31,14 @@ jobs:
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687
         with:
           version: '1.13.4'
-      - name: Resolve Julia manifest candidate
+      - name: Resolve Julia manifest candidate or use reviewed lock
         run: |
           export JULIA_DEPOT_PATH="$RUNNER_TEMP/julia-depot"
-          julia --startup-file=no --project=vendor/agni -e 'using Pkg; Pkg.instantiate(;allow_build=false,allow_autoprecomp=false)'
+          if [[ -s locks/agni-Manifest.toml ]]; then
+            cp locks/agni-Manifest.toml vendor/agni/Manifest.toml
+          else
+            julia --startup-file=no --project=vendor/agni -e 'using Pkg; Pkg.instantiate(;allow_build=false,allow_autoprecomp=false)'
+          fi
           test -s vendor/agni/Manifest.toml
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
@@ -44,6 +58,7 @@ jobs:
           path: vendor/agni/Manifest.toml
           if-no-files-found: error
   data:
+    if: github.event_name == 'workflow_dispatch' && inputs.refresh_data
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

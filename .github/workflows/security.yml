@@ -98,9 +98,16 @@ jobs:
           from pathlib import Path
           report = json.loads(Path(sys.argv[1]).read_text())
           failures = []
+          reviewed_rows_exec = {"exec(code_cells[0], namespace)", "exec(code_cells[1], namespace)", "exec(function_cell, namespace)"}
+          seen_rows_exec = set()
           for finding in report["results"]:
               print(f'{finding["issue_severity"]} {finding["test_id"]} {finding["filename"]}:{finding["line_number"]}: {finding["issue_text"]}')
-              trusted_rows = finding["test_id"] == "B102" and finding["filename"] == "src/irrimphysics/engines/rows.py"
+              trusted_rows = False
+              if finding["test_id"] == "B102" and finding["filename"] == "src/irrimphysics/engines/rows.py":
+                  line = Path(finding["filename"]).read_text().splitlines()[finding["line_number"] - 1].strip()
+                  trusted_rows = line in reviewed_rows_exec and line not in seen_rows_exec
+                  if trusted_rows:
+                      seen_rows_exec.add(line)
               if finding["issue_severity"] != "LOW" and not trusted_rows:
                   failures.append(finding)
           if report["errors"] or failures:

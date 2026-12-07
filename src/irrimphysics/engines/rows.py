@@ -36,8 +36,9 @@ def _cwd(path: Path):
 
 
 @lru_cache(maxsize=4)
-def _load_callable(rows_root: Path):
-    verify_vendor_checkout(rows_root, "rows")
+def _load_callable(rows_root: Path, revision: str):
+    if verify_vendor_checkout(rows_root, "rows") != revision:
+        raise ValueError("ROWS revision changed during loading")
     notebook = rows_root / "Interior_Structure.ipynb"
     obj = json.loads(notebook.read_text(encoding="utf-8"))
     code_cells = [
@@ -75,7 +76,8 @@ def evaluate_rows(
     water_mass_fraction: float,
 ) -> tuple[RowsResult, dict[str, np.ndarray]]:
     root = Path(rows_root).resolve()
-    function = _load_callable(root)
+    revision = verify_vendor_checkout(root, "rows")
+    function = _load_callable(root, revision)
     with _cwd(root):
         result = function(
             mass_earth,
