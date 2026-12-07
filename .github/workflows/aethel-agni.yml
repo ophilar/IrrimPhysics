@@ -38,48 +38,7 @@ jobs:
       - name: Install hash-locked scientific Python environment
         run: bash scripts/install_locked_python.sh
 
-      - name: Run Aethel interior
-        working-directory: scenarios/aethel/vplanet/interior
-        run: vplanet vpl.in
-
-      - name: Generate AGNI case from physical histories
-        run: python scripts/generate_aethel_agni.py
-
-      - name: Build recorded SOCRATES
-        run: |
-          export LD_LIBRARY_PATH=""
-          export RAD_DIR="$GITHUB_WORKSPACE/vendor/socrates"
-          cd "$RAD_DIR"
-          ./configure
-          ./build_code
-
-      - name: Download recorded AGNI physical data
-        working-directory: vendor/agni
-        run: |
-          ./src/get_data.sh basic
-
-
-      - name: Build recorded FastChem
-        run: |
-          cmake -S vendor/fastchem -B outputs/build/fastchem
-          cmake --build outputs/build/fastchem --parallel 2
-          test -x vendor/fastchem/fastchem
-
-      - name: Build recorded AGNI
-        run: |
-          export RAD_DIR="$GITHUB_WORKSPACE/vendor/socrates"
-          export RAD_BIN="$RAD_DIR/bin/"
-          export LD_LIBRARY_PATH=""
-          export FC=$(command -v gfortran)
-          julia --project=vendor/agni -e 'using Pkg; Pkg.instantiate(); Pkg.build()'
-
-      - name: Run Aethel radiative-convective climate
-        run: |
-          export RAD_DIR="$GITHUB_WORKSPACE/vendor/socrates"
-          export RAD_BIN="$RAD_DIR/bin/"
-          export FC_DIR="$GITHUB_WORKSPACE/vendor/fastchem"
-          export LD_LIBRARY_PATH=""
-          julia --project=vendor/agni vendor/agni/agni.jl scenarios/aethel/agni/1x.toml
-
-      - name: Summarize climate
-        run: python scripts/summarize_aethel_agni.py
+      - name: Run the physical forward pipeline
+        run: python -m irrimphysics forward --scenario scenarios/aethel/physical.yaml
+      - name: Run locked AGNI climate
+        run: bash scripts/run_agni.sh

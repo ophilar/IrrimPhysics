@@ -70,7 +70,7 @@ Other modes:
 The runner checks out the committed submodule revisions, creates an
 isolated `.venv`, installs reviewed SHA-256-locked dependencies, runs tests and preflight checks,
 then executes the forward pipeline and plots. AGNI mode additionally requires a
-Julia 1.13.4 installation. See [security review](docs/security-review.md) for the qualification boundary.
+Julia 1.13.4 installation and reviewed AGNI data and manifest locks. See [security review](docs/security-review.md) for the qualification boundary.
 
 ## Useful commands
 

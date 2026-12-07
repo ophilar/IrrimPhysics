@@ -14,3 +14,7 @@ Use current compatible stable releases, with explicit version/hash updates and f
 - Repository hosting controls and AIRA private measurement ledger readback remain unverified.
 
 Do not report complete hardening until those boundaries are resolved.
+
+## AGNI follow-up
+
+The consolidated Python security gate passed all eight jobs in [47837147665](https://github.com/ophilar/IrrimPhysics/actions/runs/47837147665). AGNI lock candidate generation is separated from scientific execution: [47837877258](https://github.com/ophilar/IrrimPhysics/actions/runs/47837877258) resolves the Julia manifest and fetches the publisher's versioned data, checking publisher transfer checksums and producing SHA-256 candidates. Runtime preparation requires committed reviewed lock files and refuses to resolve missing dependencies implicitly. Until both candidates are reviewed and committed, AGNI execution is explicitly blocked. The upstream build is invoked with its no-data argument to prevent a second unverified download. The AGNI data installer restricts redirects, download size and archive paths; configuration generation quotes native TOML strings and validates physical input and epoch identifiers. Other native engines remain available.
