@@ -65,6 +65,12 @@ def main() -> None:
     optical_state.add_argument("--agni-native",type=Path,required=True)
     optical_state.add_argument("--output",type=Path,required=True)
 
+    gas_tables = sub.add_parser("evaluate-gas-tables", help="Evaluate local monochromatic mixture tables on native AGNI layers")
+    for name in ("agni-native","plan","wavelengths","output"):
+        gas_tables.add_argument("--"+name,type=Path,required=True)
+    gas_tables.add_argument("--max-table-bytes",type=int,required=True)
+    gas_tables.add_argument("--max-gap-nm",type=float,required=True)
+
     scene_export = sub.add_parser("export-planet-scene", help="Export a physical spherical scene for DustPhysics")
     for name in ("scenario","epoch","profile","optics","output"):
         scene_export.add_argument("--"+name,type=Path,required=True)
@@ -292,6 +298,12 @@ def main() -> None:
     if args.command == "export-optical-state":
         from irrimphysics.engines.agni_column import export_optical_state
         export_optical_state(args.agni_native,args.output)
+        print(args.output)
+        return
+    if args.command == "evaluate-gas-tables":
+        from irrimphysics.engines.gas_tables import build_gas_optics
+        build_gas_optics(args.agni_native,args.plan,args.wavelengths,args.output,
+                         max_table_bytes=args.max_table_bytes,max_gap_nm=args.max_gap_nm)
         print(args.output)
         return
     if args.command == "export-planet-scene":
