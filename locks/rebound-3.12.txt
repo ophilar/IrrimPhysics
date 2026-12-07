@@ -1,0 +1,5 @@
+# Audited wheel artifacts from run 47835675435, artifact 16066099899.
+-r base-3.12.txt
+rebound==5.2.3 --hash=sha256:bbbd7d3c31cefb39a736c0c97d3de0dc8bb0c7443b4117804de17dbb32d8b9d0
+setuptools==84.2.1 --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
+wheel==0.48.0 --hash=sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab

@@ -51,6 +51,13 @@ jobs:
           "$RUNNER_TEMP/audit-env/bin/python" -m pip install --require-hashes --only-binary=:all: -r locks/audit-3.12.txt
           "$RUNNER_TEMP/audit-env/bin/python" -m pip check
           "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/audit-3.12.txt
+      - name: Build VPLanet from its recorded source
+        if: matrix.profile == 'native'
+        run: |
+          git submodule update --init --recursive vendor/vplanet
+          "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/rebound-3.12.txt
+          python -m pip install --require-hashes --only-binary=:all: -r locks/rebound-3.12.txt
+          python -m pip wheel --no-index --no-build-isolation --no-deps -w "$RUNNER_TEMP/native-wheels" ./vendor/vplanet
       - name: Resolve candidate or use reviewed lock
         env:
           PROFILE: ${{ matrix.profile }}
@@ -60,7 +67,11 @@ jobs:
           if [[ -f "$LOCK" ]]; then
             cp locks/*.txt lock-results/
           else
-            python scripts/resolve_dependency_lock.py "$PROFILE" "lock-results/$PROFILE-3.12.txt"
+            if [[ "$PROFILE" == native ]]; then
+              python scripts/resolve_dependency_lock.py "$PROFILE" "lock-results/$PROFILE-3.12.txt" "$RUNNER_TEMP"/native-wheels/vplanet-*.whl
+            else
+              python scripts/resolve_dependency_lock.py "$PROFILE" "lock-results/$PROFILE-3.12.txt"
+            fi
           fi
       - name: Audit and install exact wheels
         env:
@@ -69,6 +80,9 @@ jobs:
           LOCK="lock-results/$PROFILE-3.12.txt"
           "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r "$LOCK"
           python -m pip install --require-hashes --only-binary=:all: -r "$LOCK"
+          if [[ "$PROFILE" == native ]]; then
+            python -m pip install --no-index --no-deps "$RUNNER_TEMP"/native-wheels/vplanet-*.whl
+          fi
           python -m pip check
       - name: Audit and build publisher-hashed REBOUNDx source
         if: matrix.profile == 'rebound' || matrix.profile == 'native'
@@ -76,7 +90,14 @@ jobs:
           "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/reboundx-source.txt
           python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --no-build-isolation --no-deps --no-binary=reboundx -r locks/reboundx-source.txt
           python -m pip check
-          python -c 'import rebound, reboundx; sim = rebound.Simulation(); sim.add(m=1); sim.add(a=1); extras = reboundx.Extras(sim); extras.add_force(extras.load_force("gr")); sim.integrate(0.1)'
+          python -c 'import rebound, reboundx; sim = rebound.Simulation(); sim.add(m=1); sim.add(a=1); extras = reboundx.Extras(sim); force = extras.load_force("gr"); force.params["c"] = 10000.; extras.add_force(force); sim.integrate(0.1)'
+      - name: Build recorded native Python engines
+        if: matrix.profile == 'native'
+        run: |
+          git submodule update --init --recursive vendor/exoplasim
+          python -m pip install --no-index --no-deps --no-build-isolation . ./vendor/exoplasim
+          python -m pip check
+          python -c 'import vplanet, exoplasim, irrimphysics'
       - name: Run regression tests
         env:
           PYTHONPATH: src

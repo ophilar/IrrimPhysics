@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def resolve(profile: str, destination: Path) -> None:
+def resolve(profile: str, destination: Path, local_wheel: Path | None = None) -> None:
     manifest = tomllib.loads((ROOT / "pyproject.toml").read_text())
     project = manifest["project"]
     extras = project["optional-dependencies"]
@@ -29,6 +29,10 @@ def resolve(profile: str, destination: Path) -> None:
         requirements.extend(["setuptools==84.2.1", "wheel==0.48.0"])
     elif profile != "base":
         requirements.extend(extras[profile])
+    if profile == "native":
+        if local_wheel is None or not local_wheel.is_file():
+            raise ValueError("Native resolution requires the recorded VPLanet wheel")
+        requirements.append(str(local_wheel.resolve()))
     with tempfile.TemporaryDirectory() as tmp:
         report = Path(tmp) / "report.json"
         subprocess.run([sys.executable, "-m", "pip", "--isolated", "install",
@@ -41,6 +45,8 @@ def resolve(profile: str, destination: Path) -> None:
         metadata = item["metadata"]
         download = item["download_info"]
         url = urlparse(download["url"])
+        if local_wheel is not None and metadata["name"].lower() == "vplanet" and url.scheme == "file":
+            continue
         digest = download["archive_info"]["hashes"]["sha256"]
         if (url.scheme != "https" or url.hostname != "files.pythonhosted.org"
                 or not url.path.endswith(".whl")
@@ -53,4 +59,4 @@ def resolve(profile: str, destination: Path) -> None:
 
 
 if __name__ == "__main__":
-    resolve(sys.argv[1], Path(sys.argv[2]))
+    resolve(sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3]) if len(sys.argv) > 3 else None)
