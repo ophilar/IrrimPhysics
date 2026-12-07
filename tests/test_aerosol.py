@@ -27,3 +27,63 @@ def test_column_mass_and_optical_depth(tmp_path):
     spec.write_text("different spectrum")
     with pytest.raises(ValueError, match="does not match"):
         evaluate_column(optics, spec, column, tmp_path / "other.json")
+
+
+def test_agni_native_bundle_and_configuration(tmp_path):
+    import tomllib
+    from pathlib import Path
+    from irrimphysics.agni import write_agni_state
+    from irrimphysics.config import load_scenario
+    from irrimphysics.engines.aerosol import stage_agni_aerosol
+    spec = tmp_path / "spectrum.sf"
+    spec.write_text("test spectral data")
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    mon = bundle / "dust.mon"
+    mon.write_text("test payload")
+    (bundle / "bands.json").write_text(json.dumps({
+        "schema": "dustphysics.socrates-bands.v1",
+        "agni_reference_density_kg_m3": 1000,
+        "spectrum_sha256": file_provenance(spec)["sha256"],
+        "agni_mon_sha256": file_provenance(mon)["sha256"]}))
+    stage_agni_aerosol(bundle, spec, tmp_path / "stage")
+    assert (tmp_path / "stage/dust.mon").read_bytes() == mon.read_bytes()
+    mon.write_text("modified")
+    with pytest.raises(ValueError, match="fingerprint mismatch"):
+        stage_agni_aerosol(bundle, spec, tmp_path / "bad")
+    cfg = load_scenario(Path(__file__).resolve().parents[1] / "scenarios/aethel/physical.yaml")
+    epoch = {"kind": "test", "irradiance_earth": 1., "effective_temperature_k": 5772.}
+    path = write_agni_state(cfg, epoch, tmp_path / "test.toml", output_directory=tmp_path / "native",
+        q_int=0., vmr={"N2": 1.}, surface_pressure_bar=1., initial_temperature_k=300., aerosol_mmr=.001)
+    native = tomllib.loads(path.read_text())
+    assert native["physics"]["aerosol"] is True
+    assert native["composition"]["aerosols"]["dust"] == {"method": "mon", "mmr": .001}
+
+
+def test_exoplasim_native_contract(tmp_path):
+    from irrimphysics.engines.aerosol import stage_exoplasim_aerosol
+    star = tmp_path / "star.dat"
+    hr = tmp_path / "star_hr.dat"
+    for p in (star, hr):
+        p.write_text("Wavelength Flux\n1 1\n")
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    constants = [1., .5, .02, .6, 2., 1., .03, .7]
+    source = bundle / "dustphysics.dat"
+    source.write_text("Constants\n"+"\n".join(map(str, constants))+"\n")
+    manifest = {"schema": "dustphysics.exoplasim-aerosol.v1", "radius_m": 1e-6,
+        "density_kg_m3": 2650, "constants": constants, "bands_um": [[.3,.75],[.75,14.]],
+        "star_sha256": file_provenance(star)["sha256"],
+        "star_hr_sha256": file_provenance(hr)["sha256"],
+        "constants_sha256": file_provenance(source)["sha256"]}
+    (bundle / "manifest.json").write_text(json.dumps(manifest))
+    directory = tmp_path / "work"
+    directory.mkdir()
+    plan = {"bundle": bundle, "star": star, "mmr": 1e-6, "bulk": "N2", "timestep_minutes": 15.}
+    options, _ = stage_exoplasim_aerosol(plan, directory)
+    assert options["aerosol"] and options["aerorad"] and options["asource"] == 1
+    assert options["apart"] == manifest["radius_m"]
+    assert (directory / "dustphysics.dat").read_bytes() == source.read_bytes()
+    hr.write_text("altered")
+    with pytest.raises(ValueError, match="fingerprint mismatch"):
+        stage_exoplasim_aerosol(plan, directory)

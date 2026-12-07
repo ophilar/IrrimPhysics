@@ -92,8 +92,21 @@ def run_agni_aerosol(cfg, epoch, state, root, julia, bundle, mmr, output):
         directory=output, heat=state["internal_heat_flux_w_m2"], vmr=state["vmr"],
         pressure_pa=state["pressure_pa"], temperature=state["temperature_k"],
         aerosol_bundle=bundle, aerosol_mmr=mmr)
+    import numpy as np
+    from netCDF4 import Dataset
+    with Dataset(output / "native/atm.nc") as ds:
+        values = {}
+        for name in ("aer_mmr", "aer_kabs", "aer_ksca"):
+            value = ds[name][...]
+            if np.ma.is_masked(value) or not np.isfinite(value).all() or np.any(value < 0):
+                raise ValueError("Invalid native AGNI aerosol output: " + name)
+            values[name] = np.asarray(value)
+        if not np.any(values["aer_mmr"] > 0) or not np.any(values["aer_kabs"] + values["aer_ksca"] > 0):
+            raise RuntimeError("Native AGNI aerosol radiation was not demonstrated")
     report = {"engine": engine, "inputs": inputs, "evidence": evidence,
-              "aerosol_mmr": mmr, "native": native}
+              "aerosol_mmr": mmr, "native": native,
+              "native_aerosol": {name: {"minimum": float(v.min()), "maximum": float(v.max())}
+                                  for name,v in values.items()}}
     with (output / "summary.json").open("x", encoding="utf-8") as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
     return report
