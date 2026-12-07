@@ -96,7 +96,11 @@ def evaluate_table(path, variable, fixed, state, names, vmr, wavelengths_m,
             coord=ds[dim]
             if coord.dimensions!=(dim,) or coord.size*8>max_table_bytes:
                 raise ValueError("Invalid or oversized gas coordinate axis")
-            axis=_array(coord,slice(None))*_factor(coord,dim if dim in ("w","p","t") else "fraction")
+            raw=_array(coord,slice(None))
+            factor=_factor(coord,dim if dim in ("w","p","t") else "fraction")
+            # Integer divisors avoid a one-ULP shift at decimal SI wavelengths.
+            axis=raw/1e9 if dim=="w" and coord.units=="nm" else (
+                raw/1e6 if dim=="w" and coord.units in ("um","µm") else raw*factor)
             if not axis.size or not np.isfinite(axis).all():
                 raise ValueError("Invalid table coordinate")
             delta=np.diff(axis)
