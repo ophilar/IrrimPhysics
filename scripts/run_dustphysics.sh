@@ -4,14 +4,19 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 if [[ $# -lt 2 ]]; then
-    echo "Usage: bash scripts/run_dustphysics.sh /absolute/path/to/dust-python {prepare|aerosol|socrates|exoplasim} [arguments]" >&2
+    echo "Usage: bash scripts/run_dustphysics.sh /absolute/path/to/dust-python {prepare|aerosol|socrates|exoplasim|planetary_scene} [arguments]" >&2
     exit 2
 fi
 # Preserve venv entrypoint: resolving a symlink can select the base interpreter.
 PYTHON="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 MODE="$2"
 shift 2
-"$PYTHON" -I -c 'import platform,sys; sys.exit(0 if sys.platform=="linux" and platform.machine()=="x86_64" and sys.version_info[:2]==(3,14) and sys.prefix!=sys.base_prefix else "Require an existing Linux x86_64 CPython 3.14 virtual environment")'
+if [[ "$MODE" == planetary_scene ]]; then
+    expected_minor=12
+else
+    expected_minor=14
+fi
+"$PYTHON" -I -c 'import platform,sys; sys.exit(0 if sys.platform=="linux" and platform.machine()=="x86_64" and sys.version_info[:2]==(3,int(sys.argv[1])) and sys.prefix!=sys.base_prefix else "Require the existing locked Linux x86_64 Python environment for the chosen mode")' "$expected_minor"
 git submodule update --init vendor/dustphysics
 DUST="$ROOT/vendor/dustphysics"
 test "$(git rev-parse HEAD:vendor/dustphysics)" = "$(git -C "$DUST" rev-parse HEAD)"
@@ -29,7 +34,7 @@ export PYTHONPATH="$DUST"
 unset PYTHONHOME PYTHONSTARTUP
 # -P excludes the caller directory from import resolution.
 case "$MODE" in
-    aerosol|exoplasim)
+    aerosol|exoplasim|planetary_scene)
         "$PYTHON" -P -s -m "dustphysics.$MODE" "$@"
         ;;
     socrates)

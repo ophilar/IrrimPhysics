@@ -109,3 +109,7 @@ The code reports these gaps instead of inventing parameters.
 - Prefer validated external scientific engines over bespoke physics.
 - Upstream engine revisions are reviewed and committed explicitly; individual runs record exact commits.
 - Uncertainty and parameter ranges are first-class.
+
+## Cinematic reference rendering
+
+DustPhysics owns the shared native Mitsuba/Eradiate reference renderer; IrrimPhysics supplies the physical scene. See [rendering workflow](docs/aerosol-coupling.md#reference-rendering). Scientific plots remain diagnostic tools.

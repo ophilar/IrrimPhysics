@@ -61,6 +61,10 @@ def main() -> None:
     agni = sub.add_parser("agni-configs", help="Generate AGNI configs for selected epochs")
     agni.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
 
+    scene_export = sub.add_parser("export-planet-scene", help="Export a physical spherical scene for DustPhysics")
+    for name in ("scenario","epoch","profile","optics","output"):
+        scene_export.add_argument("--"+name,type=Path,required=True)
+
     aerosol_plot = sub.add_parser("plot-aerosol", help="Plot a versioned aerosol optics, column or paired climate report")
     aerosol_plot.add_argument("--input", type=Path, required=True)
     aerosol_plot.add_argument("--output", type=Path, required=True)
@@ -277,6 +281,11 @@ def main() -> None:
         print(json.dumps(result, indent=2, allow_nan=False))
         return
 
+    if args.command == "export-planet-scene":
+        from irrimphysics.engines.scene import export_planet_scene
+        export_planet_scene(args.scenario,args.epoch,args.profile,args.optics,args.output)
+        print(args.output)
+        return
     if args.command == "plot-aerosol":
         from irrimphysics.plotting import plot_aerosol_report
         print(plot_aerosol_report(args.input, args.output))
