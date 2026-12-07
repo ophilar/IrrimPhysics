@@ -4,12 +4,11 @@ from __future__ import annotations
 import importlib.util
 from math import isfinite, pi
 from pathlib import Path
-import subprocess
 
 from irrimphysics.constants import R_EARTH, YEAR_S
 from irrimphysics.engines.volcanism import ATOMIC_MASS
 from irrimphysics.physics.planet import planet_metrics
-from irrimphysics.provenance import file_provenance, python_provenance
+from irrimphysics.provenance import file_provenance, python_provenance, require_clean_checkout
 
 
 def weathering_inputs(cfg, state: dict) -> tuple[tuple, dict]:
@@ -53,12 +52,7 @@ def weathering_inputs(cfg, state: dict) -> tuple[tuple, dict]:
 def evaluate_weathering(cfg, state: dict, checkout: Path) -> dict:
     args, geometry = weathering_inputs(cfg, state)
     checkout = checkout.resolve(strict=True)
-    root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=checkout, text=True).strip()
-    if Path(root).resolve() != checkout or subprocess.check_output(
-        ["git", "status", "--porcelain", "--untracked-files=no"], cwd=checkout, text=True
-    ).strip():
-        raise ValueError("Require a clean PACMAN checkout")
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
+    commit = require_clean_checkout(checkout)
     source = checkout / "carbon_cycle_model.py"
     fingerprint = file_provenance(source)
     spec = importlib.util.spec_from_file_location("pacman_weathering_kernel", source)

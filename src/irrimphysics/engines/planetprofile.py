@@ -67,9 +67,9 @@ def run_europa_reference(python: Path, output: Path) -> dict:
     # The upstream installation initializes a shared reference-data cache.
     # Each fresh run needs its own unmodified default configuration files.
     subprocess.run([str(python), "-m", "PlanetProfile.install"], cwd=output,
-                   input="y\n", text=True, check=True, env={**os.environ, "MPLBACKEND": "Agg"})
+                   input="y\n", text=True, check=True, timeout=14400, env={**os.environ, "MPLBACKEND": "Agg"})
     subprocess.run([str(python), "-c", REFERENCE_COMMAND], cwd=output,
-                   check=True, env={**os.environ, "MPLBACKEND": "Agg"})
+                   check=True, timeout=14400, env={**os.environ, "MPLBACKEND": "Agg"})
     profile = Path((output / "profile_path.txt").read_text(encoding="utf-8")).resolve(strict=True)
     if not profile.is_relative_to(output):
         raise ValueError("PlanetProfile output escaped the reference directory")

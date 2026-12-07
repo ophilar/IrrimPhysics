@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 from irrimphysics.io import write_json
-from irrimphysics.provenance import file_provenance, python_provenance
+from irrimphysics.provenance import file_provenance, python_provenance, require_clean_checkout
 
 
 CASE = Path("AtmescStellar/VenusWaterLoss")
@@ -18,10 +18,7 @@ FILES = ("conftest.py", "benchmark.py", str(CASE / "vpl.in"),
 
 def run_escape_reference(checkout: Path, output: Path) -> dict:
     checkout = checkout.resolve(strict=True)
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
-    if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"],
-                               cwd=checkout, text=True).strip():
-        raise ValueError("VPLanet reference checkout must be clean")
+    commit = require_clean_checkout(checkout)
     sources = {name: checkout / "tests" / name for name in FILES}
     inputs = {name: file_provenance(path) for name, path in sources.items()}
     output = output.resolve()

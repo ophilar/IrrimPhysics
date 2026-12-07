@@ -80,3 +80,14 @@ def verify_vendor_checkout(path: Path, name: str) -> str:
     if status != "":
         raise ValueError(f"Vendor checkout must be clean: {name}")
     return actual
+
+
+def require_clean_checkout(path: Path) -> str:
+    """Require an explicitly selected, clean, independent Git checkout."""
+    path = path.resolve(strict=True)
+    commit = _checkout_commit(path)
+    if commit is None:
+        raise ValueError("Expected an independent Git checkout")
+    if _git(["status", "--porcelain", "--untracked-files=all"], path) != "":
+        raise ValueError("External checkout must be clean")
+    return commit

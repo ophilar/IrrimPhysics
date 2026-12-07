@@ -45,18 +45,14 @@ def run_earth_reference(checkout: Path, output: Path) -> dict:
     from photochem import EvoAtmosphere
     from photochem.utils import stars, zahnle_rx_and_thermo_files
     from irrimphysics.io import write_json
-    from irrimphysics.provenance import file_provenance, python_provenance
-    import subprocess
+    from irrimphysics.provenance import file_provenance, python_provenance, require_clean_checkout
     import yaml
 
     checkout = checkout.resolve(strict=True)
     inputs = checkout / "docs" / "tutorials" / "rocky_planet_photochemistry"
     settings = inputs / "settings.yaml"
     column = inputs / "modern_earth_profile.txt"
-    if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"],
-                               cwd=checkout, text=True).strip():
-        raise ValueError("Photochem reference checkout must be clean")
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
+    commit = require_clean_checkout(checkout)
     z, p, t, k = validate_column(*np.loadtxt(column).T)
     p = p * 1e6  # bar -> dyn/cm^2
     tropopause_km = yaml.safe_load(settings.read_text())["planet"]["water"]["tropopause-altitude"] / 1e5

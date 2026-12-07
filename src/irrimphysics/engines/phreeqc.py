@@ -70,7 +70,7 @@ def run_reaction(*, executable: Path, database: Path, case: Path, selected_name:
     manifest = {"inputs": inputs, "selected_output": selected_name, "columns": columns}
     write_json(output / "manifest.json", manifest)
     result = subprocess.run([inputs["executable"]["path"], "case.pqi", "report.out",
-                             "database.dat", "run.log"], cwd=output, capture_output=True, text=True)
+                             "database.dat", "run.log"], cwd=output, capture_output=True, text=True, timeout=14400)
     (output / "stdout.txt").write_text(result.stdout, encoding="utf-8")
     (output / "stderr.txt").write_text(result.stderr, encoding="utf-8")
     result.check_returncode()

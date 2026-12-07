@@ -32,7 +32,7 @@ def run_command(command: list[str], cwd: Path, *, timeout: float = 14400,
     executable = shutil.which(command[0])
     if executable is None:
         raise FileNotFoundError(f"Engine executable not found: {command[0]}")
-    actual = Path(executable).resolve(strict=True)
+    actual = Path(executable).absolute()  # Keep virtual-environment interpreter symlinks intact.
     if actual.suffix.lower() in {".bat", ".cmd"}:
         raise ValueError("Windows shell scripts are not native engine executables")
     command = [str(actual), *command[1:]]

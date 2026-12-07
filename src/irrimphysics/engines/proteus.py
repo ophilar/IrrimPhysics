@@ -11,7 +11,7 @@ import subprocess
 import tomllib
 
 from irrimphysics.io import write_json
-from irrimphysics.provenance import executable_provenance
+from irrimphysics.provenance import executable_provenance, require_clean_checkout
 
 
 def read_helpfile(path: Path, fields):
@@ -117,14 +117,7 @@ def run_earth_reference(
         raise ValueError("Reference must have a fixed, single-directory output name")
     threshold = settings["params"]["stop"]["solid"]["phi_crit"]
     provenance = executable_provenance(executable)
-    commit = subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=checkout, text=True
-    ).strip()
-    if subprocess.check_output(
-        ["git", "status", "--porcelain", "--untracked-files=no"],
-        cwd=checkout, text=True,
-    ).strip():
-        raise ValueError("PROTEUS tracked checkout must be clean for reference qualification")
+    commit = require_clean_checkout(checkout)
     output_root = output_root.resolve()
     output_root.mkdir(parents=True, exist_ok=False)
     manifest = {
@@ -140,7 +133,7 @@ def run_earth_reference(
     if offline:
         command.append("--offline")
     subprocess.run(
-        command, cwd=checkout, check=True,
+        command, cwd=checkout, check=True, timeout=14400,
         env={**os.environ, "PROTEUS_OUTPUT_PATH": str(output_root)},
     )
     result = {
