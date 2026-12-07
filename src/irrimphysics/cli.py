@@ -160,6 +160,12 @@ def main() -> None:
     eruption.add_argument("--event", type=Path, required=True)
     eruption.add_argument("--output", type=Path, required=True)
 
+    weathering = sub.add_parser("weathering", help="Evaluate native PACMAN silicate weathering at one epoch")
+    weathering.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    weathering.add_argument("--checkout", type=Path, required=True)
+    weathering.add_argument("--state", type=Path, required=True)
+    weathering.add_argument("--output", type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "phreeqc-reaction":
@@ -349,6 +355,17 @@ def main() -> None:
         print(json.dumps({"output": str(args.output), "cases": [
             {k: v for k, v in case.items() if not isinstance(v, list)} for case in result["cases"]
         ]}, indent=2))
+        return
+
+    if args.command == "weathering":
+        from irrimphysics.engines.weathering import evaluate_weathering
+        from irrimphysics.provenance import file_provenance
+
+        result = evaluate_weathering(cfg, json.loads(args.state.read_text(encoding="utf-8")), args.checkout)
+        result["inputs"] = {"scenario": file_provenance(resolve_repo_path(args.scenario, root)),
+                            "state": file_provenance(args.state)}
+        write_json(args.output, result)
+        print(json.dumps(result, indent=2))
         return
 
     if args.command == "volcanic-pressure":

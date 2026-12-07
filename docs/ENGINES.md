@@ -645,3 +645,39 @@ for the waterworld endmember; ExoCcycleGeo
 (https://github.com/MarcNeveu/ExoCcycleGeo) integrates MELTS with PHREEQC
 for geochemical carbon cycling. Neither should be extrapolated to Aethel
 without checking calibration and the MESA stellar forcing interface.
+
+### Native silicate weathering at a physical epoch
+
+Reuse the published PACMAN waterworld weathering kernel,
+https://github.com/joshuakt/Oxygen-False-Positives,
+main 9460352dfc99ce3e01dd015fe0bd5218eb5d7164, Krissansen-Totton et al.
+(2021), https://doi.org/10.1029/2020AV000294.
+The full model uses a fixed 1-bar nitrogen background and a solar-mass
+Baraffe track. Reuse its standalone carbon_cycle_model.weathering_flux,
+not the incompatible stellar and atmosphere evolution. ExoCcycleGeo
+(ea32f4486e84568c397a9af76e0860cc7095f07c) has only benchmarked
+outgassing available and a 0.5–2 Earth-mass documented range; Aethel is
+0.22 Earth masses. Do not promote either full model as validated.
+
+```bash
+python -m irrimphysics weathering --checkout /path/to/Oxygen-False-Positives \
+  --state /path/to/weathering-state.json --output outputs/aethel/weathering.json
+```
+
+The state requires age_yr, co2_partial_pressure_pa, surface_temperature_k,
+mantle_temperature_k, mobile_water_kg (excluding mantle-bound water),
+water_vapor_fraction, weathering_efold_k, fluid_co2_kg,
+weathering_exponent, supply_limit_co2_kg_s, ocean_ph, ocean_saturation,
+plate_velocity_m_s, mean_molar_mass_kg_mol, source, and independently
+supported liquid_water_confirmed=true. Use the native NumPy/Numba kernel
+from a clean checkout. Record exact code and runtime provenance. Convert
+water mass to the equivalent partial pressure used by native PACMAN.
+The native routine's Earth hypsometry and flux normalization are model
+assumptions. Its output is kg CO2/s (confirmed by the native integration
+and conversion to Tmol/yr); convert to kg C/s for the elemental ledger.
+Do not debit an atmospheric reservoir directly: the native sink acts
+on the combined ocean–atmosphere fluid inventory, and the full model
+also imposes an outgassing-dependent limiter at very low CO2.
+The supplied state must come from qualified climate, water phase,
+ocean chemistry and crust production results. No coupled evolution
+or native validation is implied by the standalone adapter.
