@@ -51,54 +51,40 @@ jobs:
           "$RUNNER_TEMP/audit-env/bin/python" -m pip install --require-hashes --only-binary=:all: -r locks/audit-3.12.txt
           "$RUNNER_TEMP/audit-env/bin/python" -m pip check
           "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/audit-3.12.txt
-      - name: Build VPLanet from its recorded source
-        if: matrix.profile == 'native'
-        run: |
-          git submodule update --init --recursive vendor/vplanet
-          "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/rebound-3.12.txt
-          python -m pip install --require-hashes --only-binary=:all: -r locks/rebound-3.12.txt
-          python -m pip wheel --no-index --no-build-isolation --no-deps -w "$RUNNER_TEMP/native-wheels" ./vendor/vplanet
-      - name: Resolve candidate or use reviewed lock
+      - name: Verify lock manifests
+        run: python scripts/check_dependency_locks.py
+      - name: Audit committed dependency closure
         env:
           PROFILE: ${{ matrix.profile }}
         run: |
-          mkdir -p lock-results
           LOCK="locks/$PROFILE-3.12.txt"
-          if [[ -f "$LOCK" ]]; then
-            cp locks/*.txt lock-results/
-          else
-            if [[ "$PROFILE" == native ]]; then
-              python scripts/resolve_dependency_lock.py "$PROFILE" "lock-results/$PROFILE-3.12.txt" "$RUNNER_TEMP"/native-wheels/vplanet-*.whl
-            else
-              python scripts/resolve_dependency_lock.py "$PROFILE" "lock-results/$PROFILE-3.12.txt"
-            fi
+          test -f "$LOCK"
+          "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r "$LOCK"
+          if [[ "$PROFILE" == native || "$PROFILE" == rebound ]]; then
+            "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/reboundx-source.txt
           fi
-      - name: Audit and install exact wheels
+      - name: Install locked wheels
+        if: matrix.profile != 'native'
         env:
           PROFILE: ${{ matrix.profile }}
         run: |
-          LOCK="lock-results/$PROFILE-3.12.txt"
-          "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r "$LOCK"
-          # The native lock includes every resolved external wheel; the local VPLanet wheel is installed separately.
-          python -m pip install --require-hashes --only-binary=:all: --no-deps -r "$LOCK"
-          if [[ "$PROFILE" == native ]]; then
-            python -m pip install --no-index --no-deps "$RUNNER_TEMP"/native-wheels/vplanet-*.whl
-          fi
+          python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --only-binary=:all: -r "locks/$PROFILE-3.12.txt"
           python -m pip check
-      - name: Audit and build publisher-hashed REBOUNDx source
-        if: matrix.profile == 'rebound' || matrix.profile == 'native'
+      - name: Build publisher-hashed REBOUNDx source
+        if: matrix.profile == 'rebound'
         run: |
-          "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r locks/reboundx-source.txt
           python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --no-build-isolation --no-deps --no-binary=reboundx -r locks/reboundx-source.txt
           python -m pip check
-          python -c 'import rebound, reboundx; sim = rebound.Simulation(); sim.add(m=1); sim.add(a=1); extras = reboundx.Extras(sim); force = extras.load_force("gr"); force.params["c"] = 10000.; extras.add_force(force); sim.integrate(0.1)'
-      - name: Build recorded native Python engines
+      - name: Verify shared native installer
         if: matrix.profile == 'native'
         run: |
-          git submodule update --init --recursive vendor/exoplasim
-          python -m pip install --no-index --no-deps --no-build-isolation . ./vendor/exoplasim
-          python -m pip check
+          git submodule update --init --recursive vendor/vplanet vendor/exoplasim
+          bash scripts/install_locked_python.sh
           python -c 'import vplanet, exoplasim, irrimphysics'
+      - name: Exercise REBOUNDx native extension
+        if: matrix.profile == 'rebound' || matrix.profile == 'native'
+        run: |
+          python -c 'import rebound, reboundx; sim = rebound.Simulation(); sim.add(m=1); sim.add(a=1); extras = reboundx.Extras(sim); force = extras.load_force("gr"); force.params["c"] = 10000.; extras.add_force(force); sim.integrate(0.1)'
       - name: Run regression tests
         env:
           PYTHONPATH: src
@@ -121,10 +107,3 @@ jobs:
               raise SystemExit("Unresolved security findings or incomplete scan")
           PY
           for script in scripts/*.sh; do bash -n "$script"; done
-      - name: Retain lock for review
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: lock-${{ matrix.profile }}
-          path: lock-results/
-          if-no-files-found: warn

@@ -46,7 +46,7 @@ labelled screens rather than replacements for higher-fidelity engines.
 
 Simulation development is local, not GitHub Actions. Simulation workflows are manual regression/debug tools; security checks run automatically.
 
-Use WSL2/Ubuntu for the scientific stack.
+Use WSL2/Ubuntu on Linux x86_64 with Python 3.12 for the reviewed scientific stack.
 
 One-time system dependencies:
 
@@ -68,9 +68,9 @@ Other modes:
 ```
 
 The runner checks out the committed submodule revisions, creates an
-isolated `.venv`, installs current dependencies, runs tests and preflight checks,
+isolated `.venv`, installs reviewed SHA-256-locked dependencies, runs tests and preflight checks,
 then executes the forward pipeline and plots. AGNI mode additionally requires a
-current Julia installation.
+Julia 1.13.4 installation. See [security review](docs/security-review.md) for the qualification boundary.
 
 ## Useful commands
 
