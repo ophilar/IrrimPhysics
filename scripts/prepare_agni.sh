@@ -10,6 +10,7 @@ for lock in locks/agni-data.json locks/agni-Manifest.toml; do
     exit 1
   fi
 done
+python scripts/audit_julia_manifest.py locks/agni-Manifest.toml
 julia --startup-file=no -e 'VERSION == v"1.13.4" || error("Expected Julia 1.13.4")'
 git submodule update --init --recursive vendor/agni vendor/socrates vendor/fastchem
 for engine in agni socrates fastchem; do
@@ -28,7 +29,7 @@ export JULIA_PKG_PRECOMPILE_AUTO=0
 
 python scripts/agni_data.py
 cp locks/agni-Manifest.toml vendor/agni/Manifest.toml
-julia --startup-file=no --project=vendor/agni -e 'using Pkg; Pkg.instantiate(;allow_build=false,allow_autoprecomp=false,julia_version_strict=true)'
+julia --startup-file=no --project=vendor/agni -e 'using Pkg; Pkg.instantiate(;update_registry=false,allow_build=false,allow_autoprecomp=false,julia_version_strict=true)'
 cmp locks/agni-Manifest.toml vendor/agni/Manifest.toml
 
 (

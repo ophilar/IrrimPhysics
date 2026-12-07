@@ -52,3 +52,22 @@ def test_agni_config_escapes_native_toml(tmp_path):
     assert content["title"] == f"{cfg.name} {epoch['kind']}"
     assert content["files"]["output_dir"] == str((tmp_path / 'a"b').resolve())
     assert content["composition"]["vmr_dict"] == {"N2": 1.}
+
+
+def test_direct_agni_execution_requires_reviewed_locks(tmp_path):
+    from irrimphysics.engines.climate_carbon import require_agni_locks
+    with pytest.raises(RuntimeError, match="reviewed Julia and scientific-data locks"):
+        require_agni_locks(tmp_path)
+
+
+def test_direct_agni_execution_rejects_manifest_drift(tmp_path):
+    from irrimphysics.engines.climate_carbon import require_agni_locks
+    locks = tmp_path / "locks"
+    locks.mkdir()
+    (locks / "agni-Manifest.toml").write_text("reviewed")
+    (locks / "agni-data.json").write_text("[]")
+    installed = tmp_path / "vendor/agni/Manifest.toml"
+    installed.parent.mkdir(parents=True)
+    installed.write_text("different")
+    with pytest.raises(RuntimeError, match="differs"):
+        require_agni_locks(tmp_path)

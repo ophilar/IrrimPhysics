@@ -17,6 +17,7 @@ export RAD_BIN="$RAD_DIR/bin/"
 export FC_DIR="$ROOT/vendor/fastchem"
 export LD_LIBRARY_PATH=""
 export JULIA_LOAD_PATH="@:@stdlib"
+export JULIA_PKG_OFFLINE=true
 export JULIA_DEPOT_PATH="$ROOT/.venv/julia-depot"
 
 shopt -s nullglob
