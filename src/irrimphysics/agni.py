@@ -62,7 +62,8 @@ def write_agni_config(
 
 def write_agni_state(cfg: ScenarioConfig, epoch: dict, path: str | Path, *,
                      output_directory: Path, q_int: float, vmr: dict[str, float],
-                     surface_pressure_bar: float, initial_temperature_k: float) -> Path:
+                     surface_pressure_bar: float, initial_temperature_k: float,
+                     aerosol_mmr: float | None = None) -> Path:
     """Shared native AGNI configuration for explicit candidate boundary states."""
     metrics = planet_metrics(cfg)
     agni = cfg.climate.agni
@@ -82,6 +83,11 @@ def write_agni_state(cfg: ScenarioConfig, epoch: dict, path: str | Path, *,
     config_path = Path(path)
     config_path.parent.mkdir(parents=True, exist_ok=True)
 
+    if aerosol_mmr is not None and (not isfinite(aerosol_mmr) or not 0 < aerosol_mmr <= 1):
+        raise ValueError("Require explicit positive aerosol mass mixing ratio")
+    aerosol_table = ("\n[composition.aerosols.dust]\n    method = \"mon\"\n    mmr = "
+                     + str(aerosol_mmr) + "\n") if aerosol_mmr is not None else ""
+    aerosol_enabled = "true" if aerosol_mmr is not None else "false"
     content = f"""title = {json.dumps(f"{cfg.name} {epoch['kind']}", ensure_ascii=False)}
 
 [planet]
@@ -112,7 +118,7 @@ def write_agni_state(cfg: ScenarioConfig, epoch: dict, path: str | Path, *,
     p_top       = 1e-5
     vmr_dict    = {{ {vmr_text} }}
     condensates = ["H2O"]
-
+{aerosol_table}
 [execution]
     clean_output  = true
     verbosity     = 1
@@ -135,7 +141,7 @@ def write_agni_state(cfg: ScenarioConfig, epoch: dict, path: str | Path, *,
     chemistry       = false
     continua        = true
     rayleigh        = true
-    aerosol         = false
+    aerosol         = {aerosol_enabled}
     cloud           = false
     overlap_method  = "ee"
     real_gas        = false

@@ -67,6 +67,20 @@ def main() -> None:
     aerosol.add_argument("--column", type=Path, required=True)
     aerosol.add_argument("--output", type=Path, required=True)
 
+    aa = sub.add_parser("agni-aerosol", help="Run an explicit aerosol-on AGNI atmospheric boundary")
+    aa.add_argument("--scenario", required=True)
+    for name in ("epoch", "state", "bundle", "julia", "output"):
+        aa.add_argument("--"+name, type=Path, required=True)
+    aa.add_argument("--mmr", type=float, required=True)
+
+    ea = sub.add_parser("exoplasim-aerosol", help="Run an explicit aerosol-on ExoPlaSim epoch")
+    ea.add_argument("--scenario", required=True)
+    for name in ("epoch", "bundle", "star", "output"):
+        ea.add_argument("--"+name, type=Path, required=True)
+    ea.add_argument("--mmr", type=float, required=True)
+    ea.add_argument("--bulk", choices=["N2", "H2", "CO2"], required=True)
+    ea.add_argument("--timestep-minutes", type=float, required=True)
+
     climate = sub.add_parser("climate", help="Run selected climate epochs")
     climate.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
     climate.add_argument("--engine", choices=["exoplasim"], default="exoplasim")
@@ -234,6 +248,21 @@ def main() -> None:
 
     args = parser.parse_args()
     root = Path.cwd()
+    if args.command == "agni-aerosol":
+        from irrimphysics.engines.aerosol import run_agni_aerosol
+        cfg = load_scenario(args.scenario)
+        print(json.dumps(run_agni_aerosol(cfg, json.loads(args.epoch.read_text()),
+              json.loads(args.state.read_text()), root, args.julia, args.bundle,
+              args.mmr, args.output), indent=2))
+        return
+    if args.command == "exoplasim-aerosol":
+        from irrimphysics.climate import run_exoplasim_epoch
+        cfg = load_scenario(args.scenario)
+        print(json.dumps(run_exoplasim_epoch(cfg, json.loads(args.epoch.read_text()),
+              args.output, aerosol={"bundle": args.bundle, "star": args.star,
+              "mmr": args.mmr, "bulk": args.bulk, "timestep_minutes": args.timestep_minutes}), indent=2))
+        return
+
     if args.command == "aerosol-column":
         from irrimphysics.engines.aerosol import evaluate_column
         print(json.dumps(evaluate_column(args.bands, args.spectrum, args.column, args.output), indent=2))

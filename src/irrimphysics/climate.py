@@ -20,7 +20,7 @@ def exoplasim_partial_pressures(cfg: ScenarioConfig) -> dict[str, float]:
     }
 
 
-def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path) -> dict:
+def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path, *, aerosol=None) -> dict:
     import exoplasim as exo
 
     output_dir = Path(output_dir)
@@ -37,9 +37,13 @@ def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path
         ncpus=exocfg.ncpus,
         outputtype=".npz",
     )
+    aerosol_kwargs, aerosol_inputs = {}, {}
+    if aerosol is not None:
+        from irrimphysics.engines.aerosol import stage_exoplasim_aerosol
+        aerosol_kwargs, aerosol_inputs = stage_exoplasim_aerosol(aerosol, Path(model.workdir))
     model.configure(
         flux=S0 * float(epoch["irradiance_earth"]),
-        startemp=float(epoch["effective_temperature_k"]),
+        startemp=None if aerosol is not None else float(epoch["effective_temperature_k"]),
         pN2=pp.get("N2", 0.0),
         pO2=pp.get("O2", 0.0),
         pCO2=pp.get("CO2", 0.0),
@@ -54,6 +58,7 @@ def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path
         seaice=True,
         orography=0.0,
         snapshots=0,
+        **aerosol_kwargs,
     )
     balanced = model.runtobalance(
         threshold=exocfg.balance_threshold,
@@ -73,6 +78,12 @@ def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path
         "surface_temperature_c_final": temp_k - 273.15,
         "surface_liquid_temperature_screen": 273.15 <= temp_k <= 373.15,
     }
+    if aerosol is not None:
+        import numpy as np
+        mmr = np.asarray(model.gethistory("mmr", mean=True))
+        if not mmr.size or not np.isfinite(mmr).all() or np.any(mmr < 0) or not np.any(mmr > 0):
+            raise RuntimeError("Native ExoPlaSim aerosol transport was not demonstrated")
+        result["aerosol"] = {**aerosol_inputs, "mean_mmr_last": float(mmr[-1])}
     (output_dir / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     return result
 

@@ -51,3 +51,87 @@ def evaluate_column(bands_path, spectrum, column_path, output):
     with Path(output).open("x", encoding="utf-8") as stream:
         json.dump(report, stream, indent=2, allow_nan=False)
     return report
+
+
+def safe_native_path(path):
+    """Pinned climate engines interpolate paths into native shell scripts."""
+    import re
+    path = Path(path).resolve()
+    if not re.fullmatch(r"[A-Za-z0-9_./-]+", str(path)):
+        raise ValueError("Native aerosol run paths must use simple filesystem characters")
+    return path
+
+
+def stage_agni_aerosol(bundle, spectrum, directory):
+    import shutil
+    bundle = Path(bundle)
+    directory = safe_native_path(directory)
+    data = json.loads((bundle / "bands.json").read_text(encoding="utf-8"))
+    if data["schema"] != "dustphysics.socrates-bands.v1" or data["agni_reference_density_kg_m3"] != 1000:
+        raise ValueError("Require DustPhysics native AGNI normalization")
+    if data["spectrum_sha256"] != file_provenance(spectrum)["sha256"]:
+        raise ValueError("Aerosol and AGNI spectral files differ")
+    companion = Path(str(spectrum) + "_k")
+    if data.get("spectrum_k_sha256") != (file_provenance(companion)["sha256"] if companion.is_file() else None):
+        raise ValueError("Aerosol and AGNI correlated-k files differ")
+    source = bundle / "dust.mon"
+    if data["agni_mon_sha256"] != file_provenance(source)["sha256"]:
+        raise ValueError("DustPhysics monochromatic data fingerprint mismatch")
+    directory.mkdir(parents=True, exist_ok=False)
+    shutil.copyfile(source, directory / "dust.mon")
+    return {"aerosol_manifest": file_provenance(bundle / "bands.json"),
+            "aerosol_mon": file_provenance(directory / "dust.mon")}
+
+
+def run_agni_aerosol(cfg, epoch, state, root, julia, bundle, mmr, output):
+    from irrimphysics.engines.climate_carbon import agni_context, run_agni_boundary
+    root, julia, script, engine, inputs = agni_context(root, julia)
+    output = safe_native_path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    native, evidence = run_agni_boundary(cfg, epoch, root=root, julia=julia, script=script,
+        directory=output, heat=state["internal_heat_flux_w_m2"], vmr=state["vmr"],
+        pressure_pa=state["pressure_pa"], temperature=state["temperature_k"],
+        aerosol_bundle=bundle, aerosol_mmr=mmr)
+    report = {"engine": engine, "inputs": inputs, "evidence": evidence,
+              "aerosol_mmr": mmr, "native": native}
+    with (output / "summary.json").open("x", encoding="utf-8") as stream:
+        json.dump(report, stream, indent=2, allow_nan=False)
+    return report
+
+
+def stage_exoplasim_aerosol(plan, directory):
+    import shutil
+    directory = safe_native_path(directory)
+    bundle, star = Path(plan["bundle"]), Path(plan["star"])
+    hr = star.with_name(star.stem + "_hr.dat")
+    manifest = bundle / "manifest.json"
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    if data["schema"] != "dustphysics.exoplasim-aerosol.v1" or data["bands_um"] != [[0.3, 0.75], [0.75, 14.0]]:
+        raise ValueError("Require native ExoPlaSim optical contract")
+    sources = {"constants": bundle / "dustphysics.dat", "star": star, "star_hr": hr}
+    for name, path in sources.items():
+        if file_provenance(path)["sha256"] != data[name+"_sha256"]:
+            raise ValueError(f"Aerosol {name} fingerprint mismatch")
+    radius, density = data["radius_m"], data["density_kg_m3"]
+    mmr, timestep = plan["mmr"], plan["timestep_minutes"]
+    if (not all(isfinite(x) and x > 0 for x in (radius, density, mmr, timestep)) or mmr > 1
+            or plan["bulk"] not in ("N2", "H2", "CO2")):
+        raise ValueError("Invalid prescribed aerosol source or physical parameters")
+    constants = list(map(float, sources["constants"].read_text().splitlines()[1:]))
+    if constants != data["constants"] or len(constants) != 8:
+        raise ValueError("Invalid native optical constants")
+    for i in (0, 4):
+        a, s, back, g = constants[i:i+4]
+        if not all(isfinite(v) for v in (a,s,back,g)) or not 0 < s < a or not 0 <= back <= s or not -1 <= g <= 1:
+            raise ValueError("Singular or invalid ExoPlaSim aerosol optics")
+    targets = {"constants": directory / "dustphysics.dat", "star": directory / "duststar.dat",
+               "star_hr": directory / "duststar_hr.dat"}
+    for name, path in targets.items():
+        with path.open("xb") as stream, sources[name].open("rb") as source:
+            shutil.copyfileobj(source, stream)
+    # Existing forward pipeline is an aquaplanet: native surface dust source would be zero.
+    options = {"aerosol": True, "aerorad": True, "aerofile": "dustphysics.dat",
+               "starspec": str(targets["star"]), "apart": radius, "rhop": density,
+               "asource": 1, "fcoeff": mmr, "aerobulk": {"N2": 1, "H2": 2, "CO2": 3}[plan["bulk"]],
+               "timestep": timestep}
+    return options, {"manifest": file_provenance(manifest), **{name: file_provenance(path) for name,path in targets.items()}}

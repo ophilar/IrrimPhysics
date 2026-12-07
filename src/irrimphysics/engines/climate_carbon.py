@@ -129,18 +129,25 @@ def agni_context(root: Path, julia: Path):
 
 
 def run_agni_boundary(cfg, epoch, *, root, julia, script, directory, heat, vmr,
-                      pressure_pa, temperature):
+                      pressure_pa, temperature, aerosol_bundle=None, aerosol_mmr=None):
+    if (aerosol_bundle is None) != (aerosol_mmr is None):
+        raise ValueError("Require both aerosol bundle and mixing ratio")
+    env = agni_environment(root)
+    aerosol_inputs = {}
+    if aerosol_bundle is not None:
+        from irrimphysics.engines.aerosol import stage_agni_aerosol
+        aerosol_inputs = stage_agni_aerosol(aerosol_bundle, root / "vendor/agni/res/spectral_files/Dayspring/16/Dayspring.sf", directory / "aerosol")
+        env["AGNI_DIR_scattering"] = str((directory / "aerosol").resolve())
     config = write_agni_state(cfg, epoch, directory / "agni.toml",
                               output_directory=directory / "native", q_int=heat,
                               vmr=vmr, surface_pressure_bar=pressure_pa/1e5,
-                              initial_temperature_k=temperature)
-    env = agni_environment(root)
+                              initial_temperature_k=temperature, aerosol_mmr=aerosol_mmr)
     with (directory / "stdout.txt").open("w") as stdout, (directory / "stderr.txt").open("w") as stderr:
         subprocess.run([str(julia), "--startup-file=no", "--project=" + str(script.parent), str(script), str(config)],
                        cwd=root, env=env, stdout=stdout, stderr=stderr, check=True, timeout=900)
     native_path = directory / "native/atm.nc"
     native = read_agni_boundary(native_path)
-    return native, {"configuration": file_provenance(config), "native_output": file_provenance(native_path)}
+    return native, {"configuration": file_provenance(config), "native_output": file_provenance(native_path), **aerosol_inputs}
 
 
 def couple_epoch(cfg, epoch: dict, state: dict, *, root: Path, julia: Path, output: Path,
