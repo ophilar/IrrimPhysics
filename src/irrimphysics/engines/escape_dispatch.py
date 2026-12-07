@@ -13,6 +13,7 @@ import numpy as np
 from irrimphysics.constants import M_EARTH, R_EARTH, S0, YEAR_S
 from irrimphysics.engines.xuv_escape import forcing_grid, load_xuv_history
 from irrimphysics.provenance import file_provenance, python_provenance
+from irrimphysics.physics.stellar import sample_stellar_state
 
 
 def read_profile(path: Path) -> tuple[dict, dict]:
@@ -70,7 +71,10 @@ def dispatch_epoch(cfg, stellar, *, age_yr: float, profile_path: Path,
     mp = cfg.planet.mass_earth * M_EARTH
     if not isclose(float(native["r"][0]), rp, rel_tol=1e-6):
         raise ValueError("Profile must start at the scenario's planetary radius")
-    if not isclose(float(native["p"][0]), cfg.atmosphere.surface_pressure_bar * 1e5, rel_tol=1e-6):
+    pressure_tolerance = 1e-6 if expected_boundary is None else float(expected_boundary["pressure_relative_tolerance"])
+    if not isfinite(pressure_tolerance) or not 0 < pressure_tolerance < 1:
+        raise ValueError("Invalid relative escape boundary pressure tolerance")
+    if abs(float(native["p"][0]) / (cfg.atmosphere.surface_pressure_bar * 1e5) - 1) > pressure_tolerance:
         raise ValueError("Profile must start at the scenario's surface pressure")
     if expected_boundary is not None:
         temperature = float(expected_boundary["temperature_k"])
@@ -94,8 +98,7 @@ def dispatch_epoch(cfg, stellar, *, age_yr: float, profile_path: Path,
     ages = np.union1d(xages, [age_yr])
     grid, mass, orbit, flux = forcing_grid(stellar, ages, np.interp(ages, xages, lx))
     i = int(np.searchsorted(grid, age_yr))
-    unique = {s.age_yr: s.irradiance_earth for s in stellar}
-    bolometric = float(np.interp(age_yr, list(unique), list(unique.values()))) * S0
+    bolometric = sample_stellar_state(stellar, age_yr).irradiance_earth * S0
     options = json.loads(settings_path.read_text(encoding="utf-8"))
     if not isinstance(options, dict) or not {"T_exo_mode", "efficiency", "base_method",
                                               "base_out_of_range", "P_photo"}.issubset(options):
@@ -130,6 +133,7 @@ def dispatch_epoch(cfg, stellar, *, age_yr: float, profile_path: Path,
         "native_settings": asdict(settings), "regime": result.regime, "rate_branch": result.rate_branch,
         "total_escape_kg_s": total, "element_escape_kg_s": rates, "element_closure_kg_s": residual,
         "flags": result.flags,
+        "boundary_pressure_relative_tolerance": pressure_tolerance,
         "limitations": ["Single-epoch native dispatch; no reservoir or atmospheric evolution is integrated.",
                         "Supplied full gas profile and thermospheric conditions are candidate inputs.",
                         "Surface pressure and radius are checked; composition and climate convergence need independent evidence.",

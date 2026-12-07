@@ -10,6 +10,7 @@ import numpy as np
 
 from irrimphysics.constants import AU_M, M_EARTH, M_SUN, R_EARTH, S0, YEAR_S
 from irrimphysics.physics.escape import atmosphere_mass_screen
+from irrimphysics.physics.stellar import validated_stellar_states
 
 
 def load_xuv_history(path: Path) -> tuple[np.ndarray, np.ndarray]:
@@ -25,23 +26,22 @@ def load_xuv_history(path: Path) -> tuple[np.ndarray, np.ndarray]:
 
 
 def forcing_grid(stellar, xuv_age, xuv_luminosity):
-    # The native MESA track has repeated ages; use the last state at each age.
-    unique = {}
-    previous = -1.0
-    for state in stellar:
-        if (not isfinite(state.age_yr) or state.age_yr < previous or state.age_yr < 0
-                or any(not isfinite(v) or v <= 0 for v in (state.mass_solar, state.semimajor_axis_au))
-                or not isfinite(state.irradiance_earth) or state.irradiance_earth < 0):
-            raise ValueError("Invalid MESA forcing history")
-        unique[state.age_yr] = state
-        previous = state.age_yr
-    ages = np.array(list(unique))
+    xuv_age, xuv_luminosity = map(lambda x: np.asarray(x, dtype=float), (xuv_age, xuv_luminosity))
+    if (xuv_age.ndim != 1 or xuv_age.size < 2 or xuv_luminosity.shape != xuv_age.shape
+            or not np.isfinite(xuv_age).all() or not np.isfinite(xuv_luminosity).all()
+            or np.any(xuv_age < 0) or np.any(xuv_luminosity < 0)
+            or np.any(np.diff(xuv_age) <= 0)):
+        raise ValueError("Invalid XUV forcing arrays")
+    states, orbit_constant = validated_stellar_states(stellar)
+    ages = np.array([s.age_yr for s in states])
     if len(ages) < 2 or xuv_age[0] < ages[0] or xuv_age[-1] > ages[-1]:
         raise ValueError("XUV interval must be entirely inside the MESA history")
     grid = np.union1d(xuv_age, ages[(ages >= xuv_age[0]) & (ages <= xuv_age[-1])])
-    mass = np.interp(grid, ages, [s.mass_solar for s in unique.values()]) * M_SUN
-    orbit = np.interp(grid, ages, [s.semimajor_axis_au for s in unique.values()]) * AU_M
-    bolometric = np.interp(grid, ages, [s.irradiance_earth for s in unique.values()]) * S0
+    mass_solar = np.interp(grid, ages, [s.mass_solar for s in states])
+    orbit_au = orbit_constant / mass_solar
+    mass = mass_solar * M_SUN
+    orbit = orbit_au * AU_M
+    bolometric = S0 * np.interp(grid, ages, [s.luminosity_solar for s in states]) / orbit_au**2
     flux = np.interp(grid, xuv_age, xuv_luminosity) / (4 * pi * orbit**2)
     if np.any(flux > bolometric):
         raise ValueError("XUV flux exceeds MESA bolometric flux")

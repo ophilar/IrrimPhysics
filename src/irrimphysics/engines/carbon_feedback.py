@@ -152,6 +152,7 @@ def carbon_escape(cfg, stellar, epoch, state, partition, snapshot, escape, *, ou
         interior_flux_w_m2=state["internal_heat_flux_w_m2"], opacity_m2_kg=entry["opacity_m2_kg"],
         expected_boundary={"temperature_k": snapshot["native"]["temperature_k"],
             "vmr": candidate_vmr(state, gas["co2_vmr"]),
+            "pressure_relative_tolerance": escape["boundary_pressure_relative_tolerance"],
             "temperature_tolerance_k": escape["boundary_temperature_tolerance_k"],
             "vmr_tolerance": escape["boundary_vmr_tolerance"]})
     unreviewed = set(result["flags"]) - set(escape["accepted_flags"])

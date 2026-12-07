@@ -73,7 +73,10 @@ def run_column(cfg, root: Path, *, epoch: dict, settings: Path, mechanism: Path,
     incident = float(energy_in_spectrum(w, f))
     expected = S0 * float(epoch["irradiance_earth"])
     z, p, t, k = validate_column(*np.loadtxt(column).T)
-    if not np.isclose(p[0], cfg.atmosphere.surface_pressure_bar, rtol=1e-6, atol=0):
+    pressure_tolerance = 1e-6 if escape_tolerances is None else float(escape_tolerances["pressure_relative"])
+    if not np.isfinite(pressure_tolerance) or not 0 < pressure_tolerance < 1:
+        raise ValueError("Invalid relative chemistry boundary pressure tolerance")
+    if abs(p[0]/cfg.atmosphere.surface_pressure_bar - 1) > pressure_tolerance:
         raise ValueError("Climate column surface pressure differs from scenario")
     p = p * 1e6
     native = yaml.safe_load(settings.read_text(encoding="utf-8"))

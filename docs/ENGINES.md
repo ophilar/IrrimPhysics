@@ -869,3 +869,25 @@ This is sequential chemistry and escape, not a simultaneous
 radiation–photochemistry–thermosphere or multi-element balance solve.
 A chemistry mechanism whose species names cannot be parsed by
 ZEPHYRUS requires explicit scientific mapping, not silent deletion.
+
+### Multi-element native escape accounting
+
+Each reservoir-evolution interval may specify native_escape:
+{"snapshot":"path/to/escape-dispatch-output.json","accepted_flags":{}}.
+Resolve paths relative to the ledger problem. The native snapshot age
+must equal the interval start; its flags must exactly match the reviewed
+mapping, and all nonzero elemental rates must have explicit inventories.
+Manual atmosphere-to-space transfers cannot coexist in that interval.
+The existing ledger advances every tracked elemental loss and volcanic
+replenishment, rejecting depletion or failed conservation. This is
+piecewise-constant native snapshot forcing, not a multi-element coupled
+climate solver. No atmosphere composition is inferred from element stocks.
+
+XUV and bolometric forcing now use the same adiabatic orbital invariant
+as the climate timeline: interpolate mass and luminosity, derive orbit
+and irradiance. Escape coupling additionally requires
+boundary_pressure_relative_tolerance (a positive fraction below one).
+Photochem input pressure uses its declared boundary tolerance instead
+of a hidden stricter threshold. Standalone dispatch retains its original
+strict pressure check. These are numerical interface tolerances, not
+physical qualification of the atmosphere model.

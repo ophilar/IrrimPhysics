@@ -231,8 +231,13 @@ def main() -> None:
 
         from irrimphysics.engines.volcanism import expand_volcanism, native_provenance
 
+        from irrimphysics.engines.escape_ledger import expand_escape
+
         problem, volcanism = expand_volcanism(json.loads(args.problem.read_text(encoding="utf-8")))
+        problem, escape = expand_escape(problem, base=args.problem.resolve().parent)
         result = evolve_reservoirs(problem)
+        if escape:
+            result["native_escape"] = escape
         if volcanism:
             result["volcanism"] = volcanism
             result["volcanic_engine"] = native_provenance()

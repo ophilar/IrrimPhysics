@@ -70,10 +70,10 @@ def load_mesa_history(
     return result
 
 
-def sample_stellar_state(states: list[StellarState], age_yr: float) -> StellarState:
-    """Interpolate native mass, radius and luminosity, then derive orbit and flux."""
-    if not states or not isfinite(age_yr):
-        raise ValueError("Require a finite epoch within a stellar history")
+def validated_stellar_states(states: list[StellarState]) -> tuple[list[StellarState], float]:
+    """Validate the shared adiabatic history and retain the last duplicate age."""
+    if not states:
+        raise ValueError("Require a stellar history")
     orbit_constant = states[0].mass_solar * states[0].semimajor_axis_au
     unique = {}
     previous = -1.0
@@ -86,8 +86,15 @@ def sample_stellar_state(states: list[StellarState], age_yr: float) -> StellarSt
             raise ValueError("Invalid adiabatic stellar history")
         unique[state.age_yr] = state
         previous = state.age_yr
+    return list(unique.values()), orbit_constant
+
+
+def sample_stellar_state(states: list[StellarState], age_yr: float) -> StellarState:
+    """Interpolate native mass, radius and luminosity, then derive orbit and flux."""
+    states, orbit_constant = validated_stellar_states(states)
+    unique = {s.age_yr: s for s in states}
     ages = list(unique)
-    if not ages[0] <= age_yr <= ages[-1]:
+    if not isfinite(age_yr) or not ages[0] <= age_yr <= ages[-1]:
         raise ValueError("Epoch outside native stellar history")
     i = bisect_left(ages, age_yr)
     if ages[i] == age_yr:
