@@ -27,13 +27,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libnetcdff-dev netcdf-bin gcc g++ gfortran cmake wget unzip
 
-      - name: Setup latest Julia
+      - name: Setup recorded Julia
         uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3
         with:
-          version: '1'
+          version: '1.13.4'
 
-      - name: Install recorded VPLanet
-        run: python -m pip install --upgrade ./vendor/vplanet
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.16'
+      - name: Install hash-locked scientific Python environment
+        run: bash scripts/install_locked_python.sh
 
       - name: Run Aethel interior
         working-directory: scenarios/aethel/vplanet/interior

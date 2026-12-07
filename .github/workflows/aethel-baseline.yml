@@ -23,7 +23,9 @@ jobs:
           git submodule update --init --recursive
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable action
+        with:
+          toolchain: '1.100.1'
 
       - name: Build recorded spiroid
         run: cargo install --locked --path vendor/spiroid --force

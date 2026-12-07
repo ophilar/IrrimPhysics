@@ -10,9 +10,9 @@ sudo apt-get update
 sudo apt-get install -y \
   build-essential \
   cmake \
-  python3 \
+  python3.12 \
   python3-pip \
-  python3-venv \
+  python3.12-venv \
   gfortran \
   openmpi-bin \
   libopenmpi-dev \
@@ -25,4 +25,4 @@ sudo apt-get install -y \
   unzip
 
 echo "WSL scientific build dependencies installed."
-echo "AGNI additionally requires Julia; install current Julia/juliaup before using agni mode."
+echo "AGNI additionally requires Julia; install Julia 1.13.4 before using agni mode."

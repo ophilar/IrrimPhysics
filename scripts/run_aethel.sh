@@ -19,16 +19,8 @@ if [[ "$CLIMATE" == "exoplasim" || "$CLIMATE" == "agni" ]]; then
   }
 fi
 
-git submodule sync --recursive
-git submodule update --init --recursive
-
-if [[ ! -d .venv ]]; then
-  python3 -m venv .venv
-fi
+bash scripts/bootstrap-engines.sh
 source .venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install --upgrade -e '.[visualization,rebound,water,dev]'
-python -m pip install --upgrade ./vendor/vplanet
 
 python -m pytest -q
 python -m irrimphysics validate --scenario scenarios/aethel/physical.yaml --environment
@@ -43,7 +35,6 @@ case "$CLIMATE" in
   none)
     ;;
   exoplasim)
-    python -m pip install --upgrade ./vendor/exoplasim
     python -m irrimphysics climate --scenario scenarios/aethel/physical.yaml --engine exoplasim
     ;;
   agni)

@@ -59,7 +59,7 @@ def engine_provenance(repo_root: str | Path) -> dict[str, str | None]:
     result: dict[str, str | None] = {
         "irrimphysics_commit": _checkout_commit(root),
     }
-    for name in ["vplanet", "spiroid", "exoplasim", "agni", "socrates", "rows"]:
+    for name in ["vplanet", "spiroid", "exoplasim", "agni", "socrates", "rows", "fastchem"]:
         p = root / "vendor" / name
         result[f"{name}_commit"] = _checkout_commit(p)
     return result
