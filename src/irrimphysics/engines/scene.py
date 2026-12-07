@@ -9,7 +9,8 @@ from irrimphysics.provenance import file_provenance
 
 
 def export_planet_scene(scenario, epoch, profile, optics, output, *, agni_native=None,
-                        radial_cells=None, max_radial_error=None, gas_optics=None):
+                        radial_cells=None, max_radial_error=None, gas_optics=None,
+                        stellar_spectrum=None, stellar_max_gap_nm=None):
     """Bind the simulated scenario radius and explicitly supplied optical state.
 
     Spectral gas optics and particle densities are inputs, never inferred from
@@ -25,6 +26,18 @@ def export_planet_scene(scenario, epoch, profile, optics, output, *, agni_native
     radius = cfg.planet.radius_earth*R_EARTH
     native_geometry = None
     gas_evidence = None
+    stellar_evidence = None
+    if stellar_spectrum is not None:
+        from irrimphysics.physics.stellar import sample_native_stellar_spectrum
+        values,stellar_evidence=sample_native_stellar_spectrum(stellar_spectrum,
+            json.loads(epoch.read_text(encoding="utf-8")),
+            [row["wavelength_m"] for row in state["spectral"]],max_gap_nm=stellar_max_gap_nm)
+        for row,value in zip(state["spectral"],values,strict=True):
+            if "stellar_irradiance_w_m2_m" in row:
+                raise ValueError("Native stellar spectrum and explicit irradiance cannot both be supplied")
+            row["stellar_irradiance_w_m2_m"]=value
+    elif stellar_max_gap_nm is not None:
+        raise ValueError("Stellar gap budget requires the native stellar spectrum")
     if gas_optics is not None:
         if agni_native is None:
             raise ValueError("Gas provider data requires the exact native AGNI file")
@@ -65,6 +78,8 @@ def export_planet_scene(scenario, epoch, profile, optics, output, *, agni_native
         report["provenance"]["agni_radial_remap"] = native_geometry
     if gas_evidence is not None:
         report["provenance"]["gas_optics"] = gas_evidence
+    if stellar_evidence is not None:
+        report["provenance"]["stellar_spectrum"] = stellar_evidence
     with output.open("x",encoding="utf-8") as stream:
         json.dump(report,stream,indent=2,allow_nan=False)
     return report
