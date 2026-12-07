@@ -32,14 +32,7 @@ cp locks/agni-Manifest.toml vendor/agni/Manifest.toml
 julia --startup-file=no --project=vendor/agni -e 'using Pkg; Pkg.instantiate(;update_registry=false,allow_build=false,allow_autoprecomp=false,julia_version_strict=true)'
 cmp locks/agni-Manifest.toml vendor/agni/Manifest.toml
 
-(
-  cd "$RAD_DIR"
-  ./configure
-  ./build_code
-)
-cmake -S "$FC_DIR" -B "$ROOT/outputs/build/fastchem"
-cmake --build "$ROOT/outputs/build/fastchem" --parallel 2
-test -x "$FC_DIR/fastchem"
+bash scripts/build_agni_native.sh
 
 # Invoke the pinned upstream build directly, disabling its unverified data downloader.
 julia --startup-file=no --project=vendor/agni vendor/agni/deps/build.jl nodata

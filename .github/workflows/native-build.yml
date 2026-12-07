@@ -1,0 +1,26 @@
+name: Native build qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/native-build.yml
+      - scripts/build_agni_native.sh
+      - vendor/socrates
+      - vendor/fastchem
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install distro-maintained native toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran libnetcdff-dev cmake g++ make
+      - name: Build recorded SOCRATES and FastChem
+        run: bash scripts/build_agni_native.sh
