@@ -83,6 +83,45 @@ def stage_agni_aerosol(bundle, spectrum, directory):
             "aerosol_mon": file_provenance(directory / "dust.mon")}
 
 
+def read_agni_dust(path, prescribed_mmr):
+    """Read the exact species and method from AGNI's native NetCDF output."""
+    import numpy as np
+    from netCDF4 import Dataset
+
+    with Dataset(path) as ds:
+        ds.set_auto_chartostring(False)
+        def names(name):
+            var = ds[name]
+            data = var[...]
+            if np.ma.is_masked(data):
+                raise ValueError("Masked native AGNI aerosol names")
+            data = np.moveaxis(np.asarray(data), var.dimensions.index("naeros"), 0)
+            return [b"".join(row.tolist()).decode("ascii").strip(" \\x00") for row in data]
+        species = names("aerosols")
+        if species.count("dust") != 1:
+            raise ValueError("Native AGNI dust species is missing or duplicated")
+        index = species.index("dust")
+        if names("aer_method")[index] != "mon":
+            raise ValueError("Native AGNI did not use the supplied monochromatic optics")
+        values = {}
+        for name in ("aer_mmr", "aer_kabs", "aer_ksca", "aer_asym"):
+            var = ds[name]
+            data = np.take(var[...], index, axis=var.dimensions.index("naeros"))
+            if np.ma.is_masked(data) or not data.size or not np.isfinite(data).all():
+                raise ValueError("Invalid native AGNI dust output: " + name)
+            if name == "aer_asym":
+                if np.any(np.abs(data) > 1):
+                    raise ValueError("Nonphysical native AGNI asymmetry")
+            elif np.any(data < 0):
+                raise ValueError("Negative native AGNI dust output")
+            values[name] = np.asarray(data)
+        if not np.allclose(values["aer_mmr"], prescribed_mmr, rtol=1e-6, atol=0):
+            raise RuntimeError("Native AGNI dust mass mixing ratio differs from the prescribed column")
+        if not np.any(values["aer_kabs"] + values["aer_ksca"] > 0):
+            raise RuntimeError("Native AGNI dust radiation was not demonstrated")
+        return values
+
+
 def run_agni_aerosol(cfg, epoch, state, root, julia, bundle, mmr, output):
     from irrimphysics.engines.climate_carbon import agni_context, run_agni_boundary
     root = safe_native_path(root)
@@ -93,17 +132,7 @@ def run_agni_aerosol(cfg, epoch, state, root, julia, bundle, mmr, output):
         directory=output, heat=state["internal_heat_flux_w_m2"], vmr=state["vmr"],
         pressure_pa=state["pressure_pa"], temperature=state["temperature_k"],
         aerosol_bundle=bundle, aerosol_mmr=mmr)
-    import numpy as np
-    from netCDF4 import Dataset
-    with Dataset(output / "native/atm.nc") as ds:
-        values = {}
-        for name in ("aer_mmr", "aer_kabs", "aer_ksca"):
-            value = ds[name][...]
-            if np.ma.is_masked(value) or not np.isfinite(value).all() or np.any(value < 0):
-                raise ValueError("Invalid native AGNI aerosol output: " + name)
-            values[name] = np.asarray(value)
-        if not np.any(values["aer_mmr"] > 0) or not np.any(values["aer_kabs"] + values["aer_ksca"] > 0):
-            raise RuntimeError("Native AGNI aerosol radiation was not demonstrated")
+    values = read_agni_dust(output / "native/atm.nc", mmr)
     report = {"engine": engine, "inputs": inputs, "evidence": evidence,
               "aerosol_mmr": mmr, "native": native,
               "native_aerosol": {name: {"minimum": float(v.min()), "maximum": float(v.max())}

@@ -87,3 +87,24 @@ def test_exoplasim_native_contract(tmp_path):
     hr.write_text("altered")
     with pytest.raises(ValueError, match="fingerprint mismatch"):
         stage_exoplasim_aerosol(plan, directory)
+
+
+def test_native_agni_evidence_identifies_exact_dust_species(tmp_path):
+    netCDF4 = pytest.importorskip("netCDF4")
+    import numpy as np
+    from irrimphysics.engines.aerosol import read_agni_dust
+    path = tmp_path / "atm.nc"
+    with netCDF4.Dataset(path, "w") as ds:
+        for name, size in (("naeros", 2), ("nchars", 8), ("nbands", 2), ("nlev_c", 3)):
+            ds.createDimension(name, size)
+        for name, labels in (("aerosols", ("soot", "dust")), ("aer_method", ("mie", "mon"))):
+            var = ds.createVariable(name, "S1", ("nchars", "naeros"))
+            var[:] = np.array([list(s.ljust(8)) for s in labels], dtype="S1").T
+        ds.createVariable("aer_mmr", "f8", ("nlev_c", "naeros"))[:] = [[.001, .002]] * 3
+        for name in ("aer_kabs", "aer_ksca", "aer_asym"):
+            ds.createVariable(name, "f8", ("naeros", "nbands"))[:] = [[.1, .2], [.3, .4]]
+    evidence = read_agni_dust(path, .002)
+    assert evidence["aer_mmr"].tolist() == [.002] * 3
+    assert evidence["aer_kabs"].tolist() == [.3, .4]
+    with pytest.raises(RuntimeError, match="mass mixing ratio differs"):
+        read_agni_dust(path, .001)
