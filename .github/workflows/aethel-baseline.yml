@@ -27,6 +27,11 @@ jobs:
         with:
           toolchain: '1.100.1'
 
+      - name: Require reviewed Rust dependency lock
+        run: |
+          test -s locks/spiroid-Cargo.lock
+          cp locks/spiroid-Cargo.lock vendor/spiroid/Cargo.lock
+          bash scripts/audit_spiroid.sh vendor/spiroid/Cargo.lock
       - name: Build recorded spiroid
         run: cargo install --locked --path vendor/spiroid --force
 
