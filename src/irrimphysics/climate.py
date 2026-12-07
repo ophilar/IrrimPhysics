@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from math import isfinite
 from pathlib import Path
 
 from irrimphysics.analysis import write_climate_analysis
@@ -83,6 +84,8 @@ def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path
     )
     ts = model.gethistory("ts", mean=True)
     temp_k = float(ts[-1])
+    if not isfinite(temp_k) or temp_k <= 0:
+        raise ValueError("Invalid native surface temperature")
     result = {
         "epoch": epoch,
         "balanced": bool(balanced),
@@ -104,7 +107,7 @@ def run_exoplasim_epoch(cfg: ScenarioConfig, epoch: dict, output_dir: str | Path
                              "minimum_mmr_last": float(mmr.min()), "maximum_mmr_last": float(mmr.max())}
     elif aerosol is not None:
         result["aerosol"] = {**aerosol_inputs, "source_mmr": 0.0, "radiation_enabled": False}
-    (output_dir / "summary.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+    (output_dir / "summary.json").write_text(json.dumps(result, indent=2, allow_nan=False), encoding="utf-8")
     return result
 
 
@@ -125,3 +128,45 @@ def run_selected_exoplasim_epochs(
     )
     write_climate_analysis(results, output_root / "analysis.json")
     return results
+
+
+def compare_aerosol_epochs(clear, aerosol):
+    """Compare matched, balanced native runs; preserve unbalanced evidence."""
+    if clear["epoch"] != aerosol["epoch"]:
+        raise ValueError("Climate epochs differ")
+    if clear["aerosol"]["source_mmr"] != 0 or aerosol["aerosol"]["source_mmr"] <= 0:
+        raise ValueError("Require a clear control and positive aerosol source")
+    for key in ("manifest", "constants", "star", "star_hr"):
+        if clear["aerosol"][key]["sha256"] != aerosol["aerosol"][key]["sha256"]:
+            raise ValueError("Aerosol comparison inputs differ: " + key)
+    if type(clear["balanced"]) is not bool or type(aerosol["balanced"]) is not bool:
+        raise ValueError("Require native balance flags")
+    t0, t1 = (run["surface_temperature_k_final"] for run in (clear, aerosol))
+    if not all(isfinite(t) and t > 0 for t in (t0, t1)):
+        raise ValueError("Invalid native temperature")
+    qualified = clear["balanced"] and aerosol["balanced"]
+    return {"both_balanced": qualified,
+            "final_year_temperature_difference_k": t1 - t0 if qualified else None,
+            "clear": clear, "aerosol": aerosol,
+            "scope": "Matched final-year global mean surface temperature; not a forcing or uncertainty estimate"}
+
+
+def run_exoplasim_aerosol_pair(cfg, epoch, output, *, aerosol):
+    """Run the two native cases with one scenario and one input bundle."""
+    from irrimphysics.engines.aerosol import safe_native_path
+    from irrimphysics.provenance import python_provenance
+
+    if not isfinite(aerosol["mmr"]) or not 0 < aerosol["mmr"] <= 1:
+        raise ValueError("Paired run requires positive aerosol source mixing ratio")
+    output = safe_native_path(output)
+    output.mkdir(parents=True, exist_ok=False)
+    clear = run_exoplasim_epoch(cfg, epoch, output / "clear", aerosol={**aerosol, "mmr": 0.})
+    dusty = run_exoplasim_epoch(cfg, epoch, output / "aerosol", aerosol=aerosol)
+    report = compare_aerosol_epochs(clear, dusty)
+    report["scenario"] = cfg.model_dump(mode="json")
+    report["bulk"] = aerosol["bulk"]
+    report["timestep_minutes"] = aerosol["timestep_minutes"]
+    report["python"] = python_provenance()
+    with (output / "comparison.json").open("x", encoding="utf-8") as stream:
+        json.dump(report, stream, indent=2, allow_nan=False)
+    return report

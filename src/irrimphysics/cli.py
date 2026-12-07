@@ -80,6 +80,7 @@ def main() -> None:
     ea.add_argument("--mmr", type=float, required=True, help="Prescribed source mixing ratio; zero disables aerosol transport and radiation for a matched control")
     ea.add_argument("--bulk", choices=["N2", "H2", "CO2"], required=True)
     ea.add_argument("--timestep-minutes", type=float, required=True)
+    ea.add_argument("--paired", action="store_true", help="Run matched clear and aerosol cases and compare balanced results")
 
     climate = sub.add_parser("climate", help="Run selected climate epochs")
     climate.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
@@ -256,11 +257,13 @@ def main() -> None:
               args.mmr, args.output), indent=2))
         return
     if args.command == "exoplasim-aerosol":
-        from irrimphysics.climate import run_exoplasim_epoch
+        from irrimphysics.climate import run_exoplasim_epoch, run_exoplasim_aerosol_pair
         cfg = load_scenario(args.scenario)
-        print(json.dumps(run_exoplasim_epoch(cfg, json.loads(args.epoch.read_text()),
+        run = run_exoplasim_aerosol_pair if args.paired else run_exoplasim_epoch
+        result = run(cfg, json.loads(args.epoch.read_text(encoding="utf-8")),
               args.output, aerosol={"bundle": args.bundle, "star": args.star,
-              "mmr": args.mmr, "bulk": args.bulk, "timestep_minutes": args.timestep_minutes}), indent=2))
+              "mmr": args.mmr, "bulk": args.bulk, "timestep_minutes": args.timestep_minutes})
+        print(json.dumps(result, indent=2, allow_nan=False))
         return
 
     if args.command == "aerosol-column":

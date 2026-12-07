@@ -114,3 +114,20 @@ def test_native_agni_evidence_identifies_exact_dust_species(tmp_path):
     assert evidence["aer_kabs"].tolist() == [.3, .4]
     with pytest.raises(RuntimeError, match="mass mixing ratio differs"):
         read_agni_dust(path, .001)
+
+
+def test_paired_exoplasim_comparison_requires_balance_and_identical_inputs():
+    from copy import deepcopy
+    from irrimphysics.climate import compare_aerosol_epochs
+    inputs = {k: {"sha256": "a"*64} for k in ("manifest", "constants", "star", "star_hr")}
+    clear = {"epoch": {"kind": "test"}, "balanced": True, "surface_temperature_k_final": 300.,
+             "aerosol": {**inputs, "source_mmr": 0.}}
+    dusty = deepcopy(clear)
+    dusty["aerosol"]["source_mmr"] = .001
+    dusty["surface_temperature_k_final"] = 297.
+    assert compare_aerosol_epochs(clear, dusty)["final_year_temperature_difference_k"] == -3.
+    dusty["balanced"] = False
+    assert compare_aerosol_epochs(clear, dusty)["final_year_temperature_difference_k"] is None
+    dusty["aerosol"]["star"]["sha256"] = "b"*64
+    with pytest.raises(ValueError, match="inputs differ"):
+        compare_aerosol_epochs(clear, dusty)
