@@ -9,6 +9,7 @@ fi
 sudo apt-get update
 sudo apt-get install -y \
   build-essential \
+  cmake \
   python3 \
   python3-pip \
   python3-venv \

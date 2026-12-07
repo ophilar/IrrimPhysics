@@ -25,7 +25,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libnetcdff-dev netcdf-bin gcc gfortran wget unzip
+          sudo apt-get install -y libnetcdff-dev netcdf-bin gcc g++ gfortran cmake wget unzip
 
       - name: Setup latest Julia
         uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687 # v3
@@ -54,7 +54,13 @@ jobs:
         working-directory: vendor/agni
         run: |
           ./src/get_data.sh basic
-          ./src/get_fastchem.sh -y
+
+
+      - name: Build recorded FastChem
+        run: |
+          cmake -S vendor/fastchem -B outputs/build/fastchem
+          cmake --build outputs/build/fastchem --parallel 2
+          test -x vendor/fastchem/fastchem
 
       - name: Build recorded AGNI
         run: |
@@ -68,7 +74,7 @@ jobs:
         run: |
           export RAD_DIR="$GITHUB_WORKSPACE/vendor/socrates"
           export RAD_BIN="$RAD_DIR/bin/"
-          export FC_DIR="$GITHUB_WORKSPACE/vendor/agni/fastchem"
+          export FC_DIR="$GITHUB_WORKSPACE/vendor/fastchem"
           export LD_LIBRARY_PATH=""
           julia --project=vendor/agni vendor/agni/agni.jl scenarios/aethel/agni/1x.toml
 

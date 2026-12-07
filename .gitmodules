@@ -16,3 +16,7 @@
 [submodule "vendor/rows"]
 	path = vendor/rows
 	url = https://github.com/FUB-Planetary-Geodynamics/ROWS_Interior-Structure-Model.git
+
+[submodule "vendor/fastchem"]
+	path = vendor/fastchem
+	url = https://github.com/FormingWorlds/FastChem.git
