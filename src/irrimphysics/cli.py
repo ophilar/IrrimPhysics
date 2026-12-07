@@ -206,6 +206,11 @@ def main() -> None:
     for name in ("state", "executable", "database", "output"):
         parcel.add_argument("--" + name, type=Path, required=True)
 
+    planetary_parcel = sub.add_parser("qualify-parcel", help="Check finite parcel equilibrium against planetary pressure and stocks")
+    planetary_parcel.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    for name in ("parcel", "ledger", "plan", "output"):
+        planetary_parcel.add_argument("--" + name, type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "closed-parcel":
@@ -480,6 +485,19 @@ def main() -> None:
                               tolerances=json.loads(args.tolerances.read_text(encoding="utf-8")))
         print(json.dumps({"converged": result["converged"], "iterations": len(result["history"]),
                           "output": str(args.output)}, indent=2))
+        return
+
+    if args.command == "qualify-parcel":
+        from irrimphysics.engines.planetary_parcel import qualify_parcel
+        from irrimphysics.provenance import file_provenance
+
+        paths = {"parcel": args.parcel, "ledger": args.ledger, "plan": args.plan}
+        result = qualify_parcel(cfg, **{k: json.loads(p.read_text(encoding="utf-8"))
+                                        for k,p in paths.items()})
+        result["inputs"] = {k:file_provenance(p) for k,p in paths.items()}
+        result["inputs"]["scenario"] = file_provenance(resolve_repo_path(args.scenario,root))
+        write_json(args.output,result)
+        print(json.dumps(result,indent=2))
         return
 
     if args.command == "gas-equilibrium":

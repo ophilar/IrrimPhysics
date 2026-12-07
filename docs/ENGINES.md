@@ -941,3 +941,23 @@ expected totals must independently account for this and the initial
 aqueous H/O/acid-base state. Native execution remains a qualification
 gate; unit tests cover input generation and accounting, not geochemical
 solver accuracy. 
+
+### Planetary parcel qualification
+
+`python -m irrimphysics qualify-parcel --parcel <closed-parcel-summary.json> --ledger <reservoir-evolution-summary.json> --plan <plan.json> --output <result.json>`
+
+Plan requires age_yr (an exact ledger node), parcel_area_m2, source,
+reservoirs (gas=atmosphere, aqueous and solid are distinct named
+reservoirs), element_molar_mass_kg_mol (complete common elemental
+basis consistent with the native database), element_relative_tolerance
+and pressure_relative_tolerance. Scale the finite parcel by planetary
+surface area divided by representative parcel area. Independently
+recheck each elemental phase sum against the selected ledger stocks;
+keep other reservoirs, including space, unchanged. Require native
+headspace pressure to agree with g times evolved gas mass divided by
+surface area. A failed pressure match rejects the candidate, rather
+than rescaling the gas or silently changing the elemental inventory.
+This is a necessary consistency gate, not a planetary equilibrium
+root solve. The resulting candidate ledger is reported, not applied;
+a qualified spatial geometry and atmospheric/ocean coupling are
+required before using it in evolution.
