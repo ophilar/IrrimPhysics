@@ -1,0 +1,35 @@
+name: AGNI lock review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/agni-lock-review.yml
+      - scripts/audit_julia_manifest.py
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: agni-julia-manifest
+          path: candidate
+          run-id: 47837877258
+          github-token: ${{ github.token }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Query Julia security advisories
+        run: python scripts/audit_julia_manifest.py candidate/Manifest.toml
+      - name: Emit exact candidate manifest for review
+        if: always()
+        run: |
+          sha256sum candidate/Manifest.toml
+          sed 's/^/MANIFEST_LINE:/' candidate/Manifest.toml
