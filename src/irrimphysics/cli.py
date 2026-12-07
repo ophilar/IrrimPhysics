@@ -221,6 +221,11 @@ def main() -> None:
     for name in ("state", "ledger", "plan", "executable", "database", "julia", "output"):
         pclimate.add_argument("--" + name, type=Path, required=True)
 
+    parcel_evolution = sub.add_parser("planetary-parcel-evolution", help="Advance conserved multiphase inventories across climate epochs")
+    parcel_evolution.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    for name in ("plan", "executable", "database", "julia", "output"):
+        parcel_evolution.add_argument("--" + name, type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "closed-parcel":
@@ -495,6 +500,22 @@ def main() -> None:
                               tolerances=json.loads(args.tolerances.read_text(encoding="utf-8")))
         print(json.dumps({"converged": result["converged"], "iterations": len(result["history"]),
                           "output": str(args.output)}, indent=2))
+        return
+
+    if args.command == "planetary-parcel-evolution":
+        from irrimphysics.engines.parcel_evolution import evolve_parcels
+        from irrimphysics.physics.stellar import load_mesa_history
+        from irrimphysics.provenance import file_provenance
+
+        inputs = {"plan":file_provenance(args.plan),
+                  "scenario":file_provenance(resolve_repo_path(args.scenario,root)),
+                  "mesa_track":file_provenance(resolve_repo_path(cfg.star.mesa_track,root)),
+                  "database":file_provenance(args.database),"executable":file_provenance(args.executable)}
+        result = evolve_parcels(cfg,load_mesa_history(cfg,root),
+            json.loads(args.plan.read_text(encoding="utf-8")),root=root,julia=args.julia,
+            executable=args.executable,database=args.database,output=args.output,inputs=inputs)
+        print(json.dumps({"complete":result["complete"],"epochs":len(result["history"]),
+                          "output":str(args.output)},indent=2))
         return
 
     if args.command == "planetary-parcel-climate":

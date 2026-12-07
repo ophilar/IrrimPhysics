@@ -1002,3 +1002,23 @@ each native trial and the final candidate redistribution. This is a
 conditional replicated surface-parcel equilibrium, not a vertically
 integrated elemental inventory or fully coupled time evolution. Native
 PHREEQC/AGNI qualification is required.
+
+### Sequential multiphase evolution
+
+`python -m irrimphysics planetary-parcel-evolution --plan <plan.json> --executable <phreeqc> --database <database.dat> --julia <julia> --output <fresh-dir>`
+
+Plan: initial_age_yr, initial_kg (common explicit elemental basis in
+every reservoir), max_step_yr, parcel (shared pressure, mapping and
+geometry controls), epochs (ordered age_yr, state, climate, transfers;
+final epoch has no transfers). Each native initialization must
+independently match the evolving elemental inventory. The existing
+pressure–temperature solver supplies candidate phase stocks. Apply
+only equilibria meeting the ledger's 1e-12 relative conservation
+contract against the original total, with nonparticipating reservoirs
+unchanged. No renormalization. Then advance prescribed transfers
+using the existing ledger, recording both the equilibrated state
+and interval endpoint. This is an explicit quasi-static trajectory,
+not a fully autonomous planetary evolution model. Reconstructing
+native initial states after arbitrary chemical transfers and native
+integration validation remain gates. The trajectory is an output,
+not a mutation of canonical Irrim state.
