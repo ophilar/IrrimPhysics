@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import csv
+import json
+import re
+from math import isfinite
 from pathlib import Path
 
 import numpy as np
@@ -46,8 +49,12 @@ def write_agni_config(
     }
     vmr["H2O"] = h2o
     root = Path(repo_root).resolve()
+    kind, direction = epoch["kind"], epoch.get("direction", "state")
+    if any(not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", token)
+           for token in (kind, direction)):
+        raise ValueError("Invalid epoch identifier")
     outdir = output_directory or (root / cfg.execution.output_root / "agni" /
-        f"{epoch['kind']}_{epoch.get('direction', 'state')}_{epoch['age_yr']}")
+        f"{kind}_{direction}_{age}")
     return write_agni_state(cfg, epoch, path, output_directory=outdir, q_int=q_int,
                             vmr=vmr, surface_pressure_bar=cfg.atmosphere.surface_pressure_bar,
                             initial_temperature_k=290.0)
@@ -59,12 +66,23 @@ def write_agni_state(cfg: ScenarioConfig, epoch: dict, path: str | Path, *,
     """Shared native AGNI configuration for explicit candidate boundary states."""
     metrics = planet_metrics(cfg)
     agni = cfg.climate.agni
-    vmr_text = ", ".join(f"{k}={v:.12g}" for k, v in vmr.items())
+    if (not vmr or any(not isinstance(k, str) or not k or not k.isascii()
+                       or any(ord(ch) < 32 or ord(ch) == 127 for ch in k)
+                       for k in vmr)
+            or any(not isfinite(v) or not 0 <= v <= 1 for v in vmr.values())
+            or abs(sum(vmr.values()) - 1) > 1e-6):
+        raise ValueError("Invalid AGNI gas composition")
+    if (not all(isfinite(v) for v in (q_int, surface_pressure_bar, initial_temperature_k,
+                                      float(epoch["irradiance_earth"]), float(epoch["effective_temperature_k"])))
+            or q_int < 0 or surface_pressure_bar <= 0 or initial_temperature_k <= 0
+            or float(epoch["irradiance_earth"]) < 0 or float(epoch["effective_temperature_k"]) <= 0):
+        raise ValueError("Invalid AGNI boundary state")
+    vmr_text = ", ".join(f"{json.dumps(k)}={v:.12g}" for k, v in vmr.items())
     outdir = output_directory.resolve()
     config_path = Path(path)
     config_path.parent.mkdir(parents=True, exist_ok=True)
 
-    content = f"""title = "{cfg.name} {epoch['kind']}"
+    content = f"""title = {json.dumps(f"{cfg.name} {epoch['kind']}", ensure_ascii=False)}
 
 [planet]
     tmp_surf         = {initial_temperature_k}
@@ -87,7 +105,7 @@ def write_agni_state(cfg: ScenarioConfig, epoch: dict, path: str | Path, *,
 [files]
     input_sf   = "vendor/agni/res/spectral_files/Dayspring/16/Dayspring.sf"
     input_star = "blackbody"
-    output_dir = "{outdir.as_posix()}"
+    output_dir = {json.dumps(outdir.as_posix(), ensure_ascii=False)}
 
 [composition]
     p_surf      = {surface_pressure_bar}
@@ -166,7 +184,10 @@ def write_selected_agni_configs(
     for i, epoch in enumerate(epochs):
         if epoch["kind"] != "flux_crossing":
             continue
-        target = str(epoch.get("target", i)).replace(".", "_")
+        value = float(epoch.get("target", i))
+        if not isfinite(value):
+            raise ValueError("Invalid flux crossing target")
+        target = str(value).replace(".", "_")
         paths.append(
             write_agni_config(
                 cfg,

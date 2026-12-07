@@ -8,7 +8,7 @@ import shutil
 import stat
 import tempfile
 from urllib.parse import quote, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import Request, HTTPRedirectHandler, build_opener
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,14 +39,23 @@ def safe_relative(value):
     return PurePosixPath(value)
 
 
-def open_zenodo(url):
-    if urlparse(url).scheme != "https" or urlparse(url).hostname != "zenodo.org":
+def validate_url(url):
+    parsed = urlparse(url)
+    if (parsed.scheme != "https" or parsed.hostname != "zenodo.org"
+            or parsed.username or parsed.password or parsed.port not in (None, 443)):
         raise ValueError("Only HTTPS Zenodo downloads are permitted")
-    response = urlopen(Request(url, headers={"User-Agent": "IrrimPhysics/0.1 scientific-data"}), timeout=60)
-    if urlparse(response.url).scheme != "https" or urlparse(response.url).hostname != "zenodo.org":
-        response.close()
-        raise ValueError("Unexpected Zenodo redirect")
-    return response
+
+
+class ZenodoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def open_zenodo(url):
+    validate_url(url)
+    opener = build_opener(ZenodoRedirect())
+    return opener.open(Request(url, headers={"User-Agent": "IrrimPhysics/0.1 scientific-data"}), timeout=60)
 
 
 def catalog():

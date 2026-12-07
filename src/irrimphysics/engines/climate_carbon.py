@@ -101,10 +101,10 @@ def run_agni_boundary(cfg, epoch, *, root, julia, script, directory, heat, vmr,
                               initial_temperature_k=temperature)
     env = {**os.environ, "RAD_DIR": str(root / "vendor/socrates"),
            "RAD_BIN": str(root / "vendor/socrates/bin") + "/",
-           "FC_DIR": str(root / "vendor/agni/fastchem")}
+           "FC_DIR": str(root / "vendor/fastchem")}
     with (directory / "stdout.txt").open("w") as stdout, (directory / "stderr.txt").open("w") as stderr:
         subprocess.run([str(julia), "--project=" + str(script.parent), str(script), str(config)],
-                       cwd=root, env=env, stdout=stdout, stderr=stderr, check=True)
+                       cwd=root, env=env, stdout=stdout, stderr=stderr, check=True, timeout=900)
     native_path = directory / "native/atm.nc"
     native = read_agni_boundary(native_path)
     return native, {"configuration": file_provenance(config), "native_output": file_provenance(native_path)}
