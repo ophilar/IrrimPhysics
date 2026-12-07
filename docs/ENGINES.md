@@ -1041,3 +1041,22 @@ A transfer changing these stocks requires an explicit new state:
 elemental masses alone cannot reconstruct molecular, redox or
 mineral speciation. No silent fallback or approximate reconstruction.
 Native dump/reload integration testing is required before qualification.
+
+### Molecular gas transfer continuation
+
+An evolution interval may supply gas_transfers alongside transfers.
+Each event declares from, to, phase (a neutral formula-named existing
+native gas component, e.g. CO2(g)), mol_s (planet-wide moles/s), source.
+One endpoint must be atmosphere; the other must be outside the
+equilibrating parcel and space cannot supply material. Derive elemental
+rates from stoichiometry and the ledger molar masses, scale the molecular
+changes by parcel copies, reject negative molecular inventories, and
+advance the original ledger. Manual transfers touching participating
+reservoirs cannot coexist with molecular continuation. The next epoch
+omits state: modify the saved native gas component moles and total
+moles and derive the independent expected elemental totals from the
+evolved ledger. Pressure and temperature trials still start from the
+same checkpoint and updates; the saved gas update is applied once per
+trial, not cumulatively. Mineral, aqueous, ionic and fractionating
+escape transfers require additional qualified chemical models.
+Native PHREEQC modification and restart integration remain unverified.

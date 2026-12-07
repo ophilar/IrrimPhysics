@@ -37,7 +37,7 @@ def phase_balance(values: dict, expected: dict, *, relative: float, absolute_mol
 
 def build_case(state: dict, *, target_pressure_atm: float | None = None,
                target_temperature_k: float | None = None,
-               raw_state: str | None = None) -> tuple[str, list[str]]:
+               raw_state: str | None = None, gas_updates: dict | None = None) -> tuple[str, list[str]]:
     """Construct one batch reaction, with no open gas or mineral boundary."""
     def number(name, *, positive=False):
         x = float(state[name])
@@ -90,8 +90,19 @@ def build_case(state: dict, *, target_pressure_atm: float | None = None,
         if target_pressure_atm is None:
             raise ValueError("Native restart requires a fixed-pressure target")
         lines = [restart_text(raw_state).rstrip(), "GAS_PHASE_MODIFY 1",
-                 "    -type 0", f"    -total_p {target_pressure_atm:.17g}",
-                 "USE solution 1", "USE gas_phase 1", "USE equilibrium_phases 1"]
+                 "    -type 0", f"    -total_p {target_pressure_atm:.17g}"]
+        if gas_updates is not None:
+            if (set(gas_updates) != set(gas)
+                    or any(not isfinite(v) or v < 0 for v in gas_updates.values())
+                    or fsum(gas_updates.values()) <= 0):
+                raise ValueError("Invalid complete native gas update")
+            lines.append(f"    -total_moles {fsum(gas_updates.values()):.17g}")
+            for name, amount in sorted(gas_updates.items()):
+                lines.extend([f"    -component {name}", f"        -moles {amount:.17g}",
+                              f"        -initial_moles {amount:.17g}"])
+        lines.extend(["USE solution 1", "USE gas_phase 1", "USE equilibrium_phases 1"])
+    elif gas_updates is not None:
+        raise ValueError("Molecular updates require a native checkpoint")
     if target_pressure_atm is not None:
         # Change the aqueous pressure in the reaction, not the initial solution.
         lines.extend(["REACTION_PRESSURE 1", f"    {target_pressure_atm:.17g}"])
@@ -135,7 +146,8 @@ def run_closed_parcel(state: dict, *, executable: Path, database: Path, output: 
                       checkpoint: dict | None = None) -> dict:
     raw = None if checkpoint is None else load_checkpoint(checkpoint,database,executable)
     case_text, columns = build_case(state, target_pressure_atm=target_pressure_atm,
-                                    target_temperature_k=target_temperature_k,raw_state=raw)
+                                    target_temperature_k=target_temperature_k,raw_state=raw,
+                                    gas_updates=None if checkpoint is None else checkpoint.get("gas_updates"))
     expected = {e: float(v) for e,v in state["expected_element_mol"].items()}
     relative = float(state["element_relative_tolerance"])
     absolute = float(state["element_absolute_tolerance_mol"])
