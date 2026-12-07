@@ -891,3 +891,27 @@ Photochem input pressure uses its declared boundary tolerance instead
 of a hidden stricter threshold. Standalone dispatch retains its original
 strict pressure check. These are numerical interface tolerances, not
 physical qualification of the atmosphere model.
+
+### Gas-phase elemental inventory equilibrium
+
+Use Cantera stable 3.2 (https://cantera.org/stable/python/thermo.html),
+optional thermochemistry extra. Run
+`python -m irrimphysics gas-equilibrium --state <state.json> --mechanism <native.yaml> --output <fresh-dir>`.
+The state supplies element_kg (all elements represented in the selected
+neutral gas species), temperature_k, phase, species (explicit allowed
+native species), source, element_relative_tolerance, solver,
+solver_rtol and max_steps. Use a qualified thermochemical data file.
+Compute pressure from the complete atmospheric mass and existing
+planet gravity/area. Solve a nonnegative elemental mass balance for
+a molecular seed, then use native fixed-temperature/pressure
+equilibrium; retain native atomic masses and a serialized native
+phase with thermochemical data. Require elemental closure, including
+zero inventories. No fixed molecular ratios are imposed. Output
+pressure, mean molar mass, gas mole fractions, species masses and
+element residuals for climate boundary candidates.
+This is not a coupled gas/ocean/solid equilibrium or an assumption
+that equilibrium describes photochemically active atmospheres.
+Do not feed it into AGNI or the carbon feedback model without
+qualifying the gas species, phase stability, spectral compatibility
+and non-equilibrium chemistry. Native data ranges do not guarantee
+ideal-gas validity at all pressures.

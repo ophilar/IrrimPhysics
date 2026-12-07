@@ -197,6 +197,11 @@ def main() -> None:
     column.add_argument("--kzz-floor-m2-s", type=float, required=True)
     column.add_argument("--diffusion-source", required=True)
 
+    gas_equilibrium = sub.add_parser("gas-equilibrium", help="Derive a candidate gas composition from elemental stocks")
+    gas_equilibrium.add_argument("--scenario", default="scenarios/aethel/physical.yaml")
+    for name in ("state", "mechanism", "output"):
+        gas_equilibrium.add_argument("--" + name, type=Path, required=True)
+
     args = parser.parse_args()
     root = Path.cwd()
     if args.command == "phreeqc-reaction":
@@ -464,6 +469,19 @@ def main() -> None:
                               tolerances=json.loads(args.tolerances.read_text(encoding="utf-8")))
         print(json.dumps({"converged": result["converged"], "iterations": len(result["history"]),
                           "output": str(args.output)}, indent=2))
+        return
+
+    if args.command == "gas-equilibrium":
+        from irrimphysics.engines.gas_equilibrium import equilibrate_inventory
+        from irrimphysics.provenance import file_provenance
+
+        result = equilibrate_inventory(cfg, json.loads(args.state.read_text(encoding="utf-8")),
+                                       args.mechanism, args.output)
+        result["inputs"] = {"state": file_provenance(args.state),
+                            "scenario": file_provenance(resolve_repo_path(args.scenario, root))}
+        write_json(args.output / "summary.json", result)
+        print(json.dumps({"output": str(args.output), "pressure_pa": result["pressure_pa"],
+                          "vmr": result["vmr"]}, indent=2))
         return
 
     if args.command == "carbonate-equilibrium":
