@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from math import cos, isfinite, radians, sin, sqrt
+from math import cos, hypot, isfinite, radians, sin, sqrt
+from fractions import Fraction
 from typing import Sequence
 
 import numpy as np
@@ -10,6 +11,35 @@ import numpy as np
 from irrimphysics.config import ScenarioConfig
 from irrimphysics.constants import AU_M, M_EARTH, M_SUN
 from irrimphysics.physics.stellar import StellarState
+
+
+def specific_orbital_energy(position,velocity,mu):
+    """Stable specific two-body energy for the represented relative state.
+
+    The rationalized numerator has the exact sign of the energy. This
+    certifies the instantaneous algebraic bound/unbound test, not the
+    numerical trajectory or the physical mass-loss approximation.
+    """
+    p,v=tuple(map(float,position)),tuple(map(float,velocity))
+    mu=float(mu)
+    if len(p)!=3 or len(v)!=3 or not all(isfinite(x) for x in (*p,*v,mu)) or mu<=0:
+        raise ValueError("Require finite three-dimensional state and positive gravitational parameter")
+    r2=sum(Fraction(x)**2 for x in p)
+    if r2==0:
+        raise ValueError("Orbital energy undefined at zero separation")
+    v2=sum(Fraction(x)**2 for x in v)
+    # E = (v² - 2μ/r)/2. Rationalize before subtracting, so that
+    # tiny excess kinetic energy survives rounding of the velocity norm.
+    numerator=v2**2-4*Fraction(mu)**2/r2
+    if numerator==0:
+        return 0.
+    denominator=2*(float(v2)+2*(mu/hypot(*p)))
+    if not isfinite(denominator) or denominator<=0:
+        raise ArithmeticError("Orbital energy scale outside binary64 range")
+    result=float(numerator/Fraction(denominator))
+    if not isfinite(result) or result==0:
+        raise ArithmeticError("Nonzero orbital energy outside binary64 range")
+    return result
 
 
 def check_mass_loss_orbit(
@@ -91,9 +121,9 @@ def check_mass_loss_orbit(
     velocities = particles.velocity.value_in(units.m / units.s)
     position = positions[1] - positions[0]
     velocity = velocities[1] - velocities[0]
-    distance = float(np.linalg.norm(position))
+    distance = hypot(*position)
     final_mu = g * (final_mass * M_SUN + m2)
-    energy = float(np.dot(velocity, velocity)) / 2 - final_mu / distance
+    energy = specific_orbital_energy(position,velocity,final_mu)
     angular_momentum = np.cross(position, velocity)
     eccentricity = float(np.linalg.norm(
         np.cross(velocity, angular_momentum) / final_mu - position / distance
@@ -120,5 +150,6 @@ def check_mass_loss_orbit(
             "Initial orbit is assumed adiabatic; this is a local diagnostic, not a full history.",
             "Only point-mass gravity and prescribed isotropic stellar mass change are included.",
             "Convergence must be assessed with finer mass-update steps.",
+            "The energy sign is exact for the represented relative state and gravitational parameter, not a trajectory error bound.",
         ],
     }

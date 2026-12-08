@@ -67,3 +67,13 @@ existing symmetric relative tolerances. Moon Roche/Hill screen decisions
 use exact algebraic comparisons; displayed radii and periods remain
 floating-point quantities. These certify the specified algebraic screens,
 not the physical validity of their approximations.
+
+
+The AMUSE final-state diagnostic now rationalizes the two-body specific
+energy difference. Its numerator is evaluated exactly on represented
+relative coordinates, velocities and gravitational parameter. This
+preserves the bound/unbound decision near parabolic energy even when
+the kinetic norm would round away a small excess. Only the final scalar
+diagnostic uses fractions; no changes are made to native trajectory
+integration. Exact parabolic and sub-ULP kinetic-energy cases have
+dedicated regression coverage.

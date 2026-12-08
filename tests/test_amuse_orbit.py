@@ -34,3 +34,18 @@ def test_amuse_constant_mass_preserves_orbital_elements():
     assert result["bound"]
     assert result["semimajor_axis_au"] == pytest.approx(6.0, rel=1e-3)
     assert result["eccentricity"] == pytest.approx(cfg.planet.eccentricity, abs=1e-3)
+
+
+def test_near_parabolic_specific_energy_keeps_sub_ulp_kinetic_excess():
+    from math import nextafter
+    from fractions import Fraction
+    from irrimphysics.engines.amuse_orbit import specific_orbital_energy
+    position=(1.,0.,0.)
+    assert specific_orbital_energy(position,(1.,1.,0.),1.)==0.
+    tiny=2.**-30
+    assert specific_orbital_energy(position,(1.,1.,tiny),1.)==tiny**2/2
+    below=nextafter(1.,0.)
+    expected=float((Fraction(below)**2-1)/2)
+    assert specific_orbital_energy(position,(1.,below,0.),1.)==pytest.approx(expected,rel=1e-14,abs=0.)
+    with pytest.raises(ValueError,match="zero separation"):
+        specific_orbital_energy((0.,0.,0.),(1.,0.,0.),1.)
