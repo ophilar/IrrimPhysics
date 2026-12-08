@@ -37,3 +37,20 @@ def test_epoch_selector_interpolates_rising_crossing():
     crossing = next(x for x in epochs if x["kind"] == "flux_crossing" and x["direction"] == "rising")
     assert crossing["age_yr"] == 1.5
     assert crossing["irradiance_earth"] == 1.0
+
+
+def test_moon_screen_exact_hill_inequality():
+    from fractions import Fraction
+    from math import nextafter,inf
+    from irrimphysics.constants import AU_M,M_EARTH,M_SUN
+    from irrimphysics.physics.moon import moon_stability_screen
+    cfg=load_scenario(SCENARIO)
+    axis=Fraction(cfg.planet.initial_semimajor_axis_au)*Fraction(AU_M)
+    mass=Fraction(cfg.planet.mass_earth)*Fraction(M_EARTH)
+    star=Fraction(cfg.star.initial_mass_solar)*Fraction(M_SUN)
+    limit=float(Fraction(.4895)*axis)*(float(mass/(3*star)))**(1/3)/1000
+    for km in (nextafter(limit,0.),limit,nextafter(limit,inf)):
+        moon=cfg.moon.model_copy(update={"enabled":True,"mass_earth":.001,"semimajor_axis_km":km})
+        candidate=cfg.model_copy(update={"moon":moon})
+        expected=3*star*(Fraction(km)*1000)**3 < mass*(Fraction(.4895)*axis)**3
+        assert moon_stability_screen(candidate).inside_prograde_stability_screen==expected

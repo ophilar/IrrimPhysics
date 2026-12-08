@@ -42,3 +42,10 @@ def test_reject_changed_element_basis():
     candidate["rock"]["O"] = 1
     with pytest.raises(ValueError, match="Invalid elemental inventory"):
         accept_equilibrium(initial, candidate, totals, participating={"atmosphere", "ocean", "rock"})
+
+
+def test_sub_ulp_equilibrium_residual_is_reported():
+    inventory={"atmosphere":{"C":1e16},"ocean":{"C":0.},"space":{"C":0.}}
+    candidate={**inventory,"ocean":{"C":1.}}
+    result=accept_equilibrium(inventory,candidate,{"C":1e16},participating={"atmosphere","ocean"})
+    assert result["closure_kg"]["C"]==1.

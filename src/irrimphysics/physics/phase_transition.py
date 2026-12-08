@@ -1,5 +1,6 @@
 """Conservative acceptance gate for a native equilibrium redistribution."""
-from math import fsum, isclose, isfinite
+from math import isfinite
+from irrimphysics.physics.reservoirs import relative_inventory_residual
 
 
 def accept_equilibrium(inventory, candidate, totals, *, participating):
@@ -17,14 +18,11 @@ def accept_equilibrium(inventory, candidate, totals, *, participating):
             raise ValueError(f"Equilibrium changed nonparticipating reservoir: {r}")
     closure = {}
     for e, total in totals.items():
-        before = fsum(m[e] for m in inventory.values())
-        after = fsum(m[e] for m in candidate.values())
-        # The existing ledger contract sets the conservation tolerance.
-        # Do not renormalize a native equilibrium or discard its residual.
-        if not (isclose(before, total, rel_tol=1e-12, abs_tol=0)
-                and isclose(after, total, rel_tol=1e-12, abs_tol=0)):
+        _,before_ok=relative_inventory_residual((m[e] for m in inventory.values()),(total,),relative=1e-12)
+        residual,after_ok=relative_inventory_residual((m[e] for m in candidate.values()),(total,),relative=1e-12)
+        if not (before_ok and after_ok):
             raise ValueError(f"Equilibrium violates authoritative elemental balance: {e}")
-        closure[e] = after-total
+        closure[e]=float(residual)
     return {"inventory_kg": {r: dict(m) for r, m in candidate.items()},
             "closure_kg": closure,
             "redistribution_kg": {r: {e: candidate[r][e]-inventory[r][e] for e in totals}

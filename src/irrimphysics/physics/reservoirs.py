@@ -12,6 +12,17 @@ def inventory_residual(actual,expected):
     return sum(map(Fraction,actual))-sum(map(Fraction,expected))
 
 
+def relative_inventory_residual(actual,expected,*,relative):
+    """Exact residual with the symmetric relative tolerance of math.isclose.
+
+    Both inventories have already passed caller-owned finite/nonnegative checks.
+    """
+    a=sum(map(Fraction,actual))
+    b=sum(map(Fraction,expected))
+    residual=a-b
+    return residual,abs(residual)<=Fraction(relative)*max(a,b)
+
+
 def evolve_reservoirs(problem: dict) -> dict:
     """Integrate simultaneous constant transfer rates over explicit intervals.
 

@@ -32,3 +32,7 @@ def test_elemental_closure():
         check_elemental_rates(10, {"N": 8, "O": 1})
     with pytest.raises(ValueError):
         check_elemental_rates(10, {"N": 11, "O": -1})
+
+
+def test_sub_ulp_escape_residual_is_reported():
+    assert check_elemental_rates(1e16,{"N":1e16,"O":1.})==1.

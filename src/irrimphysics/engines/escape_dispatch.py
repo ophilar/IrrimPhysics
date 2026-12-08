@@ -14,6 +14,7 @@ from irrimphysics.constants import M_EARTH, R_EARTH, S0, YEAR_S
 from irrimphysics.engines.xuv_escape import forcing_grid, load_xuv_history
 from irrimphysics.provenance import file_provenance, python_provenance
 from irrimphysics.physics.stellar import sample_stellar_state
+from irrimphysics.physics.reservoirs import relative_inventory_residual
 
 
 def read_profile(path: Path) -> tuple[dict, dict]:
@@ -44,10 +45,10 @@ def check_elemental_rates(total: float, rates: dict[str, float]) -> float:
     if (not isfinite(total) or total < 0 or not rates
             or any(not isfinite(v) or v < 0 for v in rates.values())):
         raise ValueError("Invalid native escape rates")
-    summed = sum(rates.values())
-    if not isclose(total, summed, rel_tol=1e-6, abs_tol=0.0):
+    residual,closed=relative_inventory_residual(rates.values(),(total,),relative=1e-6)
+    if not closed:
         raise ValueError("Native elemental escape rates do not close")
-    return summed - total
+    return float(residual)
 
 
 def dispatch_epoch(cfg, stellar, *, age_yr: float, profile_path: Path,

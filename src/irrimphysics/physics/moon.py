@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from math import pi, sqrt
+from fractions import Fraction
 
 from irrimphysics.config import ScenarioConfig
 from irrimphysics.constants import AU_M, G, M_EARTH, M_SUN, R_EARTH
@@ -37,6 +38,15 @@ def moon_stability_screen(cfg: ScenarioConfig) -> MoonStability:
     # densities when a moon composition is selected.
     roche = 2.44 * planet_radius
     fraction = a_moon / hill
+    # Exact algebraic comparisons on represented inputs avoid rounding
+    # a cube root or a threshold product before a strict decision.
+    # These certify the stated screening inequalities, not orbital stability.
+    moon=Fraction(float(m.semimajor_axis_km))*1000
+    axis=Fraction(cfg.planet.initial_semimajor_axis_au)*Fraction(AU_M)
+    mass=Fraction(cfg.planet.mass_earth)*Fraction(M_EARTH)
+    star=Fraction(cfg.star.initial_mass_solar)*Fraction(M_SUN)
+    roche_exact=Fraction(2.44)*Fraction(cfg.planet.radius_earth)*Fraction(R_EARTH)
+    prograde=3*star*moon**3 < mass*(Fraction(.4895)*axis)**3
 
     return MoonStability(
         enabled=True,
@@ -44,6 +54,6 @@ def moon_stability_screen(cfg: ScenarioConfig) -> MoonStability:
         hill_radius_km=hill / 1000.0,
         moon_fraction_of_hill=fraction,
         roche_limit_km_screen=roche / 1000.0,
-        outside_roche_screen=a_moon > roche,
-        inside_prograde_stability_screen=fraction < 0.4895,
+        outside_roche_screen=moon>roche_exact,
+        inside_prograde_stability_screen=prograde,
     )

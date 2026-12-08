@@ -59,3 +59,11 @@ ULP of a large stock. Keep the numerical decisions local to the physical
 model rather than extracting a trivial Fraction wrapper into Fluxcommon.
 Particle optical aggregation belongs to DustPhysics, consumed through the
 existing reviewed vendor and artifact boundary.
+
+
+Equilibrium redistribution and native elemental escape checks now share
+the exact represented-inventory relative comparison while preserving the
+existing symmetric relative tolerances. Moon Roche/Hill screen decisions
+use exact algebraic comparisons; displayed radii and periods remain
+floating-point quantities. These certify the specified algebraic screens,
+not the physical validity of their approximations.
