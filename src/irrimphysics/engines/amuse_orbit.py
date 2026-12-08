@@ -13,13 +13,8 @@ from irrimphysics.constants import AU_M, M_EARTH, M_SUN
 from irrimphysics.physics.stellar import StellarState
 
 
-def specific_orbital_energy(position,velocity,mu):
-    """Stable specific two-body energy for the represented relative state.
-
-    The rationalized numerator has the exact sign of the energy. This
-    certifies the instantaneous algebraic bound/unbound test, not the
-    numerical trajectory or the physical mass-loss approximation.
-    """
+def orbital_energy_invariants(position,velocity,mu):
+    """Exact squared norms and gravitational parameter of the represented state."""
     p,v=tuple(map(float,position)),tuple(map(float,velocity))
     mu=float(mu)
     if len(p)!=3 or len(v)!=3 or not all(isfinite(x) for x in (*p,*v,mu)) or mu<=0:
@@ -28,18 +23,48 @@ def specific_orbital_energy(position,velocity,mu):
     if r2==0:
         raise ValueError("Orbital energy undefined at zero separation")
     v2=sum(Fraction(x)**2 for x in v)
-    # E = (v² - 2μ/r)/2. Rationalize before subtracting, so that
-    # tiny excess kinetic energy survives rounding of the velocity norm.
-    numerator=v2**2-4*Fraction(mu)**2/r2
+    mu_exact=Fraction(mu)
+    numerator=v2**2-4*mu_exact**2/r2
+    return p,r2,v2,mu_exact,numerator
+
+
+def energy_denominator(v2,mu,r):
+    """Denominator of E=(v²-2μ/r)/2 after rationalization."""
+    return 2*(v2+2*(mu/r))
+
+
+def specific_orbital_energy(position,velocity,mu):
+    """Stable specific two-body energy for the represented relative state.
+
+    The rationalized numerator has the exact sign of the energy. This
+    certifies the instantaneous algebraic bound/unbound test, not the
+    numerical trajectory or the physical mass-loss approximation.
+    """
+    p,_,v2,mu_exact,numerator=orbital_energy_invariants(position,velocity,mu)
     if numerator==0:
         return 0.
-    denominator=2*(float(v2)+2*(mu/hypot(*p)))
+    denominator=energy_denominator(float(v2),float(mu_exact),hypot(*p))
     if not isfinite(denominator) or denominator<=0:
         raise ArithmeticError("Orbital energy scale outside binary64 range")
     result=float(numerator/Fraction(denominator))
     if not isfinite(result) or result==0:
         raise ArithmeticError("Nonzero orbital energy outside binary64 range")
     return result
+
+
+def specific_orbital_energy_enclosure(position,velocity,mu,*,target_bits,max_bits,initial_bits):
+    """Certified scalar energy in an explicitly selected serial Arb environment.
+
+    The native integrator and its trajectory-error assessment are unchanged.
+    """
+    from flint import arb
+    from fluxcommon_certified_arithmetic import ball,adaptive_enclosure
+    _,r2,v2,mu_exact,numerator=orbital_energy_invariants(position,velocity,mu)
+    def evaluate():
+        if numerator==0:
+            return (arb(0),)
+        return (ball(numerator)/energy_denominator(ball(v2),ball(mu_exact),ball(r2).sqrt()),)
+    return adaptive_enclosure(evaluate,target_bits=target_bits,max_bits=max_bits,initial_bits=initial_bits)
 
 
 def check_mass_loss_orbit(

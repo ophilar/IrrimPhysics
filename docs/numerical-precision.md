@@ -77,3 +77,29 @@ the kinetic norm would round away a small excess. Only the final scalar
 diagnostic uses fractions; no changes are made to native trajectory
 integration. Exact parabolic and sub-ULP kinetic-energy cases have
 dedicated regression coverage.
+
+
+## Certified orbital energy and shared precision ownership
+
+The explicitly selected `specific_orbital_energy_enclosure` API uses
+the same exact orbital invariants and rationalized denominator as the
+existing binary64 diagnostic, with Arb evaluation of the square root.
+The shared `fluxcommon_certified_arithmetic` package owns input conversion
+and adaptive precision; no project-local duplicate controller is created.
+The dedicated CPython 3.12 workflow pins the reviewed Fluxcommon revision
+and installs its publisher-hashed ABI3 wheel profile. For local operation
+install that package from the existing shared Fluxcommon checkout using
+its documented build requirements and reviewed wheel lock. Base/native
+solver profiles are unchanged. This is an enclosure of instantaneous
+energy for represented relative inputs, not of the AMUSE trajectory.
+
+```python
+from irrimphysics.engines.amuse_orbit import specific_orbital_energy_enclosure
+bits, energy = specific_orbital_energy_enclosure(
+    (1., 0., 0.), (1., 1., 2.**-30), 1.,
+    initial_bits=32, target_bits=80, max_bits=256)
+```
+
+The workflow independently compares the rationalized result with direct
+high-precision energy subtraction and verifies the near-parabolic cases.
+The numerical budget is explicitly selected by the caller.

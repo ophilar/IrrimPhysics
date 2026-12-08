@@ -1,0 +1,46 @@
+name: Certified orbital reference
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/irrimphysics/engines/amuse_orbit.py'
+      - 'integration/arb/**'
+      - 'locks/base-3.12.txt'
+      - '.github/workflows/arb-reference.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src:${{ github.workspace }}/.fluxcommon-ci/packages/certified-arithmetic/src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: '3.12.16'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: ophilar/Fluxcommon
+          ref: 58161f2cdade855d3801ec10ab437714587e6f1f
+          path: .fluxcommon-ci
+          persist-credentials: false
+      - name: Audit shared ABI3 wheel
+        run: |
+          python -m venv "$RUNNER_TEMP/audit-env"
+          "$RUNNER_TEMP/audit-env/bin/python" -m pip install --require-hashes --only-binary=:all: -r locks/audit-3.12.txt
+          "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r .fluxcommon-ci/packages/certified-arithmetic/locks/linux-abi3.txt
+      - name: Install locked profiles
+        run: |
+          python -m pip --isolated install --index-url https://pypi.org/simple --require-hashes --only-binary=:all: -r locks/base-3.12.txt -r .fluxcommon-ci/packages/certified-arithmetic/locks/linux-abi3.txt
+          python -m pip check
+      - name: Verify upstream and shared package
+        run: |
+          python -m flint.test
+          python -m unittest discover -s .fluxcommon-ci/packages/certified-arithmetic/tests -v
+      - name: Verify orbital arithmetic
+        run: python -m pytest -q integration/arb tests/test_amuse_orbit.py
