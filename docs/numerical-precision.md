@@ -1,0 +1,33 @@
+# Adaptive and validated numerical precision
+
+Status: proposed design, source-reconciled at e993c5a40c87104936fa76c463f2fbd307ec545a; not a production implementation.
+Shared arithmetic-method proposal: [DustPhysics precision roadmap](https://github.com/ophilar/DustPhysics/blob/abb5ba9c33cf247227f784685c413fa64cdbe897/docs/numerical-precision.md).
+This document owns IrrimPhysics-specific decisions only. General reusable knowledge belongs in the AIRA knowledge corpus; link existing particles or propose missing ones under its canonical workflow.
+
+## Current state and target
+
+IrrimPhysics is the independent forward simulation and feasibility authority for scientifically constrained worlds, including Aethel. Preserve the optimizer/forward-model boundary and upstream engine ownership.
+
+| Scope | Current evidence | Proposed improvement |
+|---|---|---|
+| Elemental reservoirs | physics/reservoirs.py converts inventories/rates/ages to float; fsum and closure gates | Exact rational reference ledger for represented constant transfers; retain fractional state across epochs where justified; distinguish actual model uncertainty |
+| Pressure closure | engines/pressure_root.py binary64 log residual and Brent bracket | Stable log-ratio evaluation, certified residual sign and final bracket only where native evaluation error is bounded; otherwise indeterminate |
+| Orbital calculations | engines/amuse_orbit.py floating-point orbital state, AMUSE integration and derived energy/eccentricity | Arb reference for near-parabolic energy and sensitive derived quantities; compare integrator convergence; validated ODE integration only for bounded problems with proven truncation and input bounds |
+| Moon stability and phase transitions | physical threshold screens and native material engines | Certified threshold comparisons; propagate upstream error and model uncertainty, distinguish mathematical equality from uncertain threshold crossings |
+| Atmospheric escape, mass/energy balance | native and analytic models, numerical rate/ledger interfaces | Exact or ball evaluation of sensitive scalar expressions and cancellation-prone sums; preserve uncertain rates as uncertain |
+| Parameter fitting | fit/requirements.py numerical violations on physical history | Three-way feasibility (satisfied, violated, indeterminate) when rigorous output intervals are available; refine only unresolved regions; interval global optimization is a candidate, not a claim of certified feasibility |
+| Stellar, interior, atmosphere and climate solvers | upstream MESA, VPLanet, ROWS, ExoPlaSim and other declared engines | Native precision and independent convergence studies; no wholesale arbitrary-precision replacement or unsupported interval certificate |
+
+## Execution and acceptance
+
+Constructive real arithmetic (CRA) supplies approximations at requested error bounds. Use exact rational arithmetic for algebraic conservation, reviewed FLINT Arb/Acb for real/complex enclosures, and adaptive exact predicates for discrete decisions. Precision escalation is conditional on a defined error target and bounded work. Never create a competing general arithmetic engine or claim that arbitrary precision resolves uncertain inputs, model closure, chaotic evolution, or time-integration truncation.
+
+Prioritize (1) cancellation/closure in elemental reservoirs, (2) stable pressure residual and bracketing, (3) orbital energy and Roche/Hill threshold reference tests, (4) uncertainty-aware optimizer feasibility. Compare native output to independent analytic or rational witnesses and record achieved error, precision, model/input uncertainty, runtime, RAM and unresolved cases. Measure escalation frequency before admitting the expensive path. Require a separate validated integration method for any claim of rigorous trajectory enclosure. The optimizer may certify an entire scenario region only when the underlying physical outputs and inequalities are valid over that region; a pointwise floating-point evaluation cannot do so.
+
+Existing interfaces, native solver choices, scientific tolerances and canonical scenario inputs remain unchanged by this proposal. No dependency is installed. AIRA knowledge candidates are the same general arithmetic methods linked from DustPhysics, not new duplicate particles.
+
+## Evidence
+
+- FLINT ball arithmetic: https://flintlib.org/doc/guide/types/ball-arithmetic.html
+- FLINT rigorous numerics and truncation bounds: https://flintlib.org/doc/examples_arb.html
+- Rein & Spiegel, IAS15 (2015), DOI 10.1093/mnras/stu2164: https://doi.org/10.1093/MNRAS/STU2164 — adaptive timestep and long-term error study; not a rigorous interval trajectory solver.

@@ -62,3 +62,7 @@ Development simulations run locally on Windows 11 through WSL2/Codex.
 ```
 
 Simulation workflows have no push trigger and are not the interactive simulation environment. Security checks run on changes and on a schedule.
+
+## Numerical precision roadmap
+
+See [adaptive and validated numerical precision](numerical-precision.md) for the proposed precision strategy and admission criteria.
