@@ -213,3 +213,25 @@ resolution and vulnerability audit without installing the candidate or
 executing upstream source. Review its exact lock and native build inputs
 before attempting the native tests. No automatic installation into the
 production profile or GPU claim is implied.
+
+
+### Native AMUSE dependency qualification
+
+Locked integration run 48056417171 passed ten IrrimPhysics tests,
+including the independent continuous mass-loss reference; the two
+native Hermite tests were skipped. Upstream v2026.3.0 framework and
+Hermite package metadata require docutils, mpi4py, NumPy, h5py and
+hatchling/versioningit at build time. The pinned upstream Hermite
+Makefile generates a C++ MPI worker using amusifier and links AMUSE's
+stopping-condition and MPI libraries. The upstream framework installer
+builds the native libraries before installing the Python package.
+
+The existing wheel resolver now has an AMUSE candidate profile; the
+qualification workflow resolves against the existing project pins on
+CPython 3.12, audits the candidate closure and exports its exact hashes.
+The candidate is not yet an admitted runtime lock. Review compatibility
+and advisories, then build only framework and Hermite from the pinned
+source with reviewed build tools and MPI libraries; run the upstream
+worker checks and the two native regression tests without skips.
+Do not add AMUSE to the mandatory Python environment or replace the
+native upstream solver. GPU validation remains a separate device task.
