@@ -44,3 +44,15 @@ def test_missing_element_and_unordered_interval():
     data["intervals"][0]["end_age_yr"] = 0
     with pytest.raises(ValueError, match="strictly increase"):
         evolve_reservoirs(data)
+
+
+def test_tiny_transfers_accumulate_across_large_inventory_epochs():
+    data={"initial_age_yr":0,"initial_kg":{"atmosphere":{"N":1e16},"space":{"N":0}},
+          "intervals":[{"end_age_yr":i+1,"transfers":[transfer("atmosphere","space",.25)]}
+                       for i in range(16)]}
+    result=evolve_reservoirs(data)
+    final=result["history"][-1]
+    assert final["inventory_kg"]["atmosphere"]["N"]==1e16-4
+    assert final["inventory_kg"]["space"]["N"]==pytest.approx(4)
+    assert final["closure_kg"]["N"]==0
+    assert abs(final["rounded_inventory_residual_kg"]["N"])<1e-12

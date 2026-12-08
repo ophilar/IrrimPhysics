@@ -31,3 +31,19 @@ Existing interfaces, native solver choices, scientific tolerances and canonical 
 - FLINT ball arithmetic: https://flintlib.org/doc/guide/types/ball-arithmetic.html
 - FLINT rigorous numerics and truncation bounds: https://flintlib.org/doc/examples_arb.html
 - Rein & Spiegel, IAS15 (2015), DOI 10.1093/mnras/stu2164: https://doi.org/10.1093/MNRAS/STU2164 — adaptive timestep and long-term error study; not a rigorous interval trajectory solver.
+
+
+## First implementation increment (2026-12-08)
+
+The closed elemental ledger retains exact rational state of the represented
+binary64 ages, masses and rates between epochs. Transfers, depletion and
+closure use that state; report values remain binary64 and expose the
+separate residual due to rounding the inventory for serialization. This
+prevents repeated small transfers from disappearing from large inventories.
+It does not establish the accuracy of externally supplied rates.
+Pressure closure evaluates log1p of the relative difference near equilibrium
+and uses explicit residual signs rather than their product. Native solver
+calls and scientific tolerances are unchanged; these are stable numerical
+evaluations, not certified bounds on the native equilibrium model.
+Regression cases exercise sub-ULP transfers and adjacent pressures.
+No new arithmetic dependency or upstream fork is required for this increment.

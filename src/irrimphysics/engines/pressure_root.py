@@ -1,5 +1,5 @@
 """Bounded hydrostatic pressure iteration for a finite chemical parcel."""
-from math import isfinite, log, exp
+from math import isfinite, log, log1p, exp
 
 from scipy.optimize import brentq
 
@@ -23,19 +23,26 @@ def solve_pressure(evaluate, bracket, *, pressure_rtol, max_evaluations):
             hydro = float(result["hydrostatic_pressure_pa"])
             if not all(isfinite(v) and v > 0 for v in (native, hydro)):
                 raise ValueError("Invalid native or hydrostatic pressure")
-            if abs(native/target-1) > pressure_rtol:
+            if abs(native-target)/target > pressure_rtol:
                 raise ValueError("Native fixed pressure differs from trial target")
-            cache[log_p] = (log(native)-log(hydro), result)
+            # Within a factor of two the binary64 subtraction is exact
+            # (Sterbenz's lemma); log1p preserves near-closure residuals.
+            # Far from closure use separate logs to avoid ratio overflow.
+            delta=(native-hydro)/hydro
+            value=log1p(delta) if -.5<=delta<=1 else log(native)-log(hydro)
+            cache[log_p] = (value, result)
         return cache[log_p][0]
 
     a, b = log(lo), log(hi)
     fa, fb = residual(a), residual(b)
-    if fa*fb > 0:
+    if (fa>0 and fb>0) or (fa<0 and fb<0):
         raise ValueError("Hydrostatic pressure root is not bracketed")
     root = brentq(residual, a, b, xtol=max(1e-14, pressure_rtol/100),
                   rtol=1e-14, maxiter=max_evaluations)
     residual(root)
     result = cache[root][1]
-    if abs(result["native_pressure_pa"]/result["hydrostatic_pressure_pa"]-1) > pressure_rtol:
+    native=float(result["native_pressure_pa"])
+    hydro=float(result["hydrostatic_pressure_pa"])
+    if abs(native-hydro)/hydro > pressure_rtol:
         raise ValueError("Final hydrostatic pressure mismatch")
     return exp(root), result
