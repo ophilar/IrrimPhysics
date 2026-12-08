@@ -49,3 +49,17 @@ def test_near_parabolic_specific_energy_keeps_sub_ulp_kinetic_excess():
     assert specific_orbital_energy(position,(1.,below,0.),1.)==pytest.approx(expected,rel=1e-14,abs=0.)
     with pytest.raises(ValueError,match="zero separation"):
         specific_orbital_energy((0.,0.,0.),(1.,0.,0.),1.)
+
+
+def test_exact_squared_norm_matches_rational_reference():
+    from fractions import Fraction
+    from math import ldexp, nextafter, inf
+    from random import Random
+    from irrimphysics.engines.amuse_orbit import exact_squared_norm
+    rng=Random(7)
+    cases=[(0.,0.,-0.),(1.,1.,2.**-30),(1e12,2e12,3e12),
+           (nextafter(0.,inf),float.fromhex("0x1.fffffffffffffp+1023"),0.)]
+    cases.extend(tuple(ldexp(rng.uniform(-1,1),rng.randint(-1000,1000))
+                       for _ in range(3)) for _ in range(1000))
+    for vector in cases:
+        assert exact_squared_norm(vector)==sum(Fraction(x)**2 for x in vector)

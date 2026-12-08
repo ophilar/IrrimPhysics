@@ -131,3 +131,25 @@ control has a different accuracy budget and must not be compared as an
 traces for explicit initial precision 32/64/128/256. This is a scalar
 diagnostic experiment, not a convergence result for the native AMUSE
 trajectory. No production precision policy is changed.
+
+
+### Orbital profile and exact norm optimization
+
+Private integration run 48050045739 qualified all 128 states. Median
+microseconds/state: binary64 with exact sign 20.977; certified at initial
+32/64/128/256 bits 34.995/29.986/26.578/26.718. Fractions in the exact
+invariants dominate the profile. Binary64 outputs use a different error
+budget from certified values.
+
+A local standard-library experiment compared the original sum of squared
+Fractions with a single Fraction constructed from exact integer ratios.
+All 1004 vectors matched exactly, including subnormal and very large
+components. On the same local process, the minimum of five timings of
+20 batches of 1004 widely scaled vectors was 0.316 s versus 0.249 s;
+on 900 ordinary/near-parabolic vectors it was 0.117 s versus 0.036 s.
+These are isolated component timings, not whole API speedups.
+For binary64 inputs all denominators are powers of two; using their
+largest as common denominator is exact. Reuse this single norm calculation
+in both orbital paths and retain Fraction for the normalized result.
+Regression tests exercise exact equality with the previous formulation.
+Native AMUSE and whole API timing qualification remain separate.

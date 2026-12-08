@@ -13,16 +13,28 @@ from irrimphysics.constants import AU_M, M_EARTH, M_SUN
 from irrimphysics.physics.stellar import StellarState
 
 
+def exact_squared_norm(vector):
+    """Exact squared norm of finite binary64 components.
+
+    Their integer-ratio denominators are powers of two, so the largest
+    is a common denominator. Reduce the sum once rather than constructing
+    and normalizing a Fraction for every squared component.
+    """
+    ratios=[x.as_integer_ratio() for x in vector]
+    denominator=max(d for n,d in ratios)
+    return Fraction(sum((n*(denominator//d))**2 for n,d in ratios),denominator**2)
+
+
 def orbital_energy_invariants(position,velocity,mu):
     """Exact squared norms and gravitational parameter of the represented state."""
     p,v=tuple(map(float,position)),tuple(map(float,velocity))
     mu=float(mu)
     if len(p)!=3 or len(v)!=3 or not all(isfinite(x) for x in (*p,*v,mu)) or mu<=0:
         raise ValueError("Require finite three-dimensional state and positive gravitational parameter")
-    r2=sum(Fraction(x)**2 for x in p)
+    r2=exact_squared_norm(p)
     if r2==0:
         raise ValueError("Orbital energy undefined at zero separation")
-    v2=sum(Fraction(x)**2 for x in v)
+    v2=exact_squared_norm(v)
     mu_exact=Fraction(mu)
     numerator=v2**2-4*mu_exact**2/r2
     return p,r2,v2,mu_exact,numerator
