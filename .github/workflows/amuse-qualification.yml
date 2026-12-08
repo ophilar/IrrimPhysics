@@ -1,0 +1,45 @@
+name: AMUSE dependency qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/amuse-qualification.yml
+      - scripts/resolve_dependency_lock.py
+      - locks/amuse-3.12.txt
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: amusecode/amuse
+          ref: abf2cc4fbf3d6ad926f1f41687ebd945e6f4e4cd
+          path: upstream-amuse
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12.16'
+      - name: Resolve candidate wheels from pinned source metadata only
+        run: |
+          test "$(git -C upstream-amuse rev-parse HEAD)" = abf2cc4fbf3d6ad926f1f41687ebd945e6f4e4cd
+          python scripts/resolve_dependency_lock.py amuse candidate/amuse-3.12.txt upstream-amuse
+          sha256sum candidate/amuse-3.12.txt
+          cat candidate/amuse-3.12.txt
+      - name: Audit candidate closure before installation
+        run: |
+          python -m venv "$RUNNER_TEMP/audit-env"
+          "$RUNNER_TEMP/audit-env/bin/python" -m pip install --require-hashes --only-binary=:all: -r locks/audit-3.12.txt
+          "$RUNNER_TEMP/audit-env/bin/python" -m pip_audit --strict --require-hashes --disable-pip -r candidate/amuse-3.12.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: amuse-wheel-lock-candidate
+          path: candidate/amuse-3.12.txt
+          if-no-files-found: error

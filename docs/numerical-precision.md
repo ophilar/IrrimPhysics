@@ -199,3 +199,17 @@ contains the Hermite community interface and recommends its setup
 installer. Resolve and audit the exact dependency/build closure before
 installing in an authorized Linux environment. No unreviewed install,
 new mandatory dependency or native convergence claim.
+
+
+### AMUSE dependency admission
+
+Private integration 48056417171 verified the independent continuous
+reference (10 tests passed, two native tests skipped). The pinned AMUSE
+framework declares docutils, mpi4py, NumPy and h5py; Hermite additionally
+requires the framework, C++ and MPI. Resolve the build/runtime wheel
+closure directly from the pinned upstream pyproject metadata, preserving
+the reviewed base lock. The candidate workflow performs dry-run wheel
+resolution and vulnerability audit without installing the candidate or
+executing upstream source. Review its exact lock and native build inputs
+before attempting the native tests. No automatic installation into the
+production profile or GPU claim is implied.
