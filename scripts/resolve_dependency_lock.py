@@ -40,12 +40,6 @@ def resolve(profile: str, destination: Path, local_wheel: Path | None = None, *,
         requirements.extend(hermite["build-system"]["requires"])
         requirements.extend(manifest["build-system"]["requires"])
         requirements.append("wheel==0.48.0")
-    elif profile == "amuse":
-        # Runtime and build requirements of pinned AMUSE v2026.3.0
-        # src/pyproject.toml and Hermite package metadata. Resolve only
-        # third-party wheels; the reviewed AMUSE source is built separately.
-        requirements.extend(["docutils>=0.6", "mpi4py>=1.1.0", "h5py>=1.1.0",
-                             "hatchling==1.33.0", "versioningit", "wheel==0.48.0"])
     elif profile == "rebound":
         requirements.extend(r for r in extras[profile] if not r.startswith("reboundx=="))
         requirements.extend(["setuptools==84.2.1", "wheel==0.48.0"])
