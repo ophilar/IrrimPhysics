@@ -171,3 +171,31 @@ accuracy gates, and seven repetitions. Independent local rerun of
 the exact squared norm reference matched all 1904 vectors; minimum of
 five timings over 20 batches: wide scales 0.3003 -> 0.2310 s, ordinary
 scales 0.1088 -> 0.0333 s. These are component timings only.
+
+
+### Verified orbital speedup and native convergence gate
+
+The paired same-process comparison (Fluxcommon run 48055323546) passed
+all 128 states for both revisions and nine regression tests. Median
+microseconds/state, baseline -> optimized: binary64 17.127 -> 9.927;
+certified initial 32/64/128/256 bits 29.431 -> 22.821, 25.608 -> 18.738,
+22.371 -> 15.498, 22.558 -> 15.583. The exact norm optimization is
+retained; no further arithmetic engine is justified by this profile.
+
+Add a synthetic 30-year linear mass loss (1 to 0.9 solar masses) test
+against continuous, dimensionless two-body integration. Local reference
+trial with the existing Aethel parameters: DOP853 at rtol 1e-13 and
+RK45 at rtol 1e-12 agreed within 3.1e-11 AU and 1.1e-12 eccentricity.
+An independent piecewise-midpoint reference trial at 8/16/32/64 mass
+updates gave max normalized element errors 1.583e-3, 3.786e-4,
+9.366e-5, 2.335e-5. This is evidence for the discretization test
+design, not native AMUSE results. Require actual native refinement
+to reduce error and meet the existing 1e-3 diagnostic-scale tolerance.
+Ordinary CI verifies the reference; the native test requires Hermite.
+
+Native qualification dependency candidate: AMUSE v2026.3.0,
+abf2cc4fbf3d6ad926f1f41687ebd945e6f4e4cd. The upstream release
+contains the Hermite community interface and recommends its setup
+installer. Resolve and audit the exact dependency/build closure before
+installing in an authorized Linux environment. No unreviewed install,
+new mandatory dependency or native convergence claim.
