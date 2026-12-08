@@ -3,7 +3,9 @@
 Run from the reviewed consumer environment with the shared precision package.
 The exact sign and magnitude gate are independent of timings.
 """
+import argparse
 import cProfile
+import importlib.util
 from collections import Counter
 import json
 from math import nextafter, inf
@@ -13,7 +15,7 @@ from time import perf_counter
 
 from flint import ctx
 from fluxcommon_certified_arithmetic import ball
-from irrimphysics.engines.amuse_orbit import specific_orbital_energy, specific_orbital_energy_enclosure
+from irrimphysics.engines import amuse_orbit
 
 TARGET=80
 MAX_BITS=256
@@ -57,33 +59,56 @@ def validate(results,refs,certified):
                     raise ArithmeticError("Binary64 magnitude mismatch")
 
 
+def load_baseline(path):
+    spec=importlib.util.spec_from_file_location("orbital_baseline",path)
+    module=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline",help="Exact historical source extracted from a reviewed Git object")
+    args=parser.parse_args()
+    candidates={"current":amuse_orbit}
+    if args.baseline:
+        candidates["baseline"]=load_baseline(args.baseline)
     states=list(cases())
     refs=references(states)
     report={"cases":len(states),"relative_target_bits":TARGET,"repeats":REPEATS,"trials":[]}
     for start in (None,32,64,128,256):
-        if start is None:
-            def run():
-                return [specific_orbital_energy(*state) for state in states]
-        else:
-            def run():
-                return [specific_orbital_energy_enclosure(*state,initial_bits=start,target_bits=TARGET,max_bits=MAX_BITS)
-                        for state in states]
-        timings=[]
-        for _ in range(REPEATS):
-            t=perf_counter()
-            result=run()
-            timings.append(perf_counter()-t)
-            validate(result,refs,start is not None)
-        profiler=cProfile.Profile()
-        profiler.runcall(run)
-        stats=pstats.Stats(profiler)
-        hot=[{"function":f"{file}:{line}:{func}","calls":nc,"self_seconds":tt,"cumulative_seconds":ct}
-             for (file,line,func),(_,nc,tt,ct,_) in
-             sorted(stats.stats.items(),key=lambda row:row[1][2],reverse=True)[:12]]
-        report["trials"].append({"initial_bits":start,"median_seconds_per_call":median(timings)/len(states),
-                                 "final_precision_counts":dict(Counter(r[0] for r in result)) if start is not None else None,
-                                 "profile_top_self_time":hot})
+        def run(module):
+            if start is None:
+                return [module.specific_orbital_energy(*state) for state in states]
+            return [module.specific_orbital_energy_enclosure(*state,initial_bits=start,target_bits=TARGET,max_bits=MAX_BITS)
+                    for state in states]
+        timings={name:[] for name in candidates}
+        results={}
+        for name,module in candidates.items():
+            validate(run(module),refs,start is not None)
+        # Alternate ordering to reduce systematic temperature/warmup bias.
+        for i in range(REPEATS):
+            order=list(candidates)
+            if i%2:
+                order.reverse()
+            for name in order:
+                t=perf_counter()
+                result=run(candidates[name])
+                timings[name].append(perf_counter()-t)
+                validate(result,refs,start is not None)
+                results[name]=result
+        for name,module in candidates.items():
+            profiler=cProfile.Profile()
+            profiler.runcall(run,module)
+            stats=pstats.Stats(profiler)
+            hot=[{"function":f"{file}:{line}:{func}","calls":nc,"self_seconds":tt,"cumulative_seconds":ct}
+                 for (file,line,func),(_,nc,tt,ct,_) in
+                 sorted(stats.stats.items(),key=lambda row:row[1][2],reverse=True)[:12]]
+            result=results[name]
+            report["trials"].append({"candidate":name,"initial_bits":start,
+                                     "median_seconds_per_call":median(timings[name])/len(states),
+                                     "final_precision_counts":dict(Counter(r[0] for r in result)) if start is not None else None,
+                                     "profile_top_self_time":hot})
     print(json.dumps(report,indent=2))
 
 

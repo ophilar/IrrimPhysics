@@ -153,3 +153,21 @@ largest as common denominator is exact. Reuse this single norm calculation
 in both orbital paths and retain Fraction for the normalized result.
 Regression tests exercise exact equality with the previous formulation.
 Native AMUSE and whole API timing qualification remain separate.
+
+
+### Controlled before/after comparison
+
+Run 48054784385 passed nine IrrimPhysics tests (one native AMUSE skip)
+and the 128-state profile. Binary64 exact-sign median was 18.504 us;
+certified 32/64/128/256-bit starts were 43.563/36.416/30.841/30.645 us.
+The older run used different hosted hardware, so the apparent certified
+slowdown or binary64 improvement is not an attributable effect.
+
+Use the prior reviewed Git object 179e17d4c7e08850968db0eba4db5e5fae563da0
+as the baseline, extracted temporarily rather than preserving another
+production implementation. Compare both on one process and runner with
+alternating execution order, identical 128-state reference, explicit
+accuracy gates, and seven repetitions. Independent local rerun of
+the exact squared norm reference matched all 1904 vectors; minimum of
+five timings over 20 batches: wide scales 0.3003 -> 0.2310 s, ordinary
+scales 0.1088 -> 0.0333 s. These are component timings only.
