@@ -86,8 +86,8 @@ the same exact orbital invariants and rationalized denominator as the
 existing binary64 diagnostic, with Arb evaluation of the square root.
 The shared `fluxcommon_certified_arithmetic` package owns input conversion
 and adaptive precision; no project-local duplicate controller is created.
-The dedicated CPython 3.12 workflow pins the reviewed Fluxcommon revision
-and installs its publisher-hashed ABI3 wheel profile. For local operation
+The private Fluxcommon scientific integration workflow verifies the
+reviewed IrrimPhysics revision on CPython 3.12 with the publisher-hashed ABI3 wheel profile. For local operation
 install that package from the existing shared Fluxcommon checkout using
 its documented build requirements and reviewed wheel lock. Base/native
 solver profiles are unchanged. This is an enclosure of instantaneous
@@ -103,3 +103,15 @@ bits, energy = specific_orbital_energy_enclosure(
 The workflow independently compares the rationalized result with direct
 high-precision energy subtraction and verifies the near-parabolic cases.
 The numerical budget is explicitly selected by the caller.
+
+
+### Internal integration boundary
+
+Fluxcommon is a private repository. The public consumer's default
+GitHub Actions token cannot read it. Certified arithmetic is an
+explicit internal profile, verified by the owner-side Fluxcommon
+scientific integration workflow. That workflow reads pinned public
+consumer commits; no private repository credentials are exposed to
+public CI. The ordinary public numerical and security checks remain
+unchanged. The operator may run the certified integration tests from
+an authorized existing Fluxcommon checkout.
