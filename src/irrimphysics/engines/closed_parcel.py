@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from math import fsum, isfinite, isclose
+from fractions import Fraction
+from irrimphysics.physics.reservoirs import inventory_residual
 from pathlib import Path
 import re
 
@@ -24,14 +26,16 @@ def phase_balance(values: dict, expected: dict, *, relative: float, absolute_mol
         total = float(values[f"{e}_total"])
         if any(not isfinite(v) or v < 0 for v in (*phases.values(), total)):
             raise ValueError(f"Invalid phase inventory: {e}")
-        tol = max(absolute_mol, relative*target)
-        if phases["other"] > 0:
+        tol=max(Fraction(absolute_mol),Fraction(relative)*Fraction(target))
+        if phases["other"]>0:
             raise ValueError(f"Unexpected additional phase for {e}")
-        if abs(fsum(phases.values())-total) > tol or abs(total-target) > tol:
+        partition=inventory_residual(phases.values(),(total,))
+        residual=inventory_residual((total,),(target,))
+        if abs(partition)>tol or abs(residual)>tol:
             raise ValueError(f"Elemental inventory does not close: {e}")
-        report[e] = {"phase_mol": phases, "total_mol": total,
-                     "expected_mol": target, "residual_mol": total-target,
-                     "partition_residual_mol": fsum(phases.values())-total}
+        report[e]={"phase_mol":phases,"total_mol":total,
+                   "expected_mol":target,"residual_mol":float(residual),
+                   "partition_residual_mol":float(partition)}
     return report
 
 

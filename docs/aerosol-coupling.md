@@ -61,3 +61,19 @@ Use `python -m irrimphysics evaluate-gas-tables --agni-native <atm.nc> --plan <p
 `export-planet-scene --stellar-spectrum <AGNI-generated-SOCRATES-star-file> --stellar-max-gap-nm <budget>` uses the native SI stellar spectrum shape, normalizing the full 1 nm–100 µm domain to the same epoch instellation used by AGNI. Omit stellar_irradiance_w_m2_m from the profile when using this option. Supply the exact stellar file from the epoch (the caller is responsible for this association); the source hash, integrated flux, normalization factor and wavelength coverage are retained in the scene. This retains AGNI's explicit stellar model (currently blackbody), not a measured spectrum for Aethel's evolving star. No new stellar solver or terrestrial solar template is introduced.
 
 Spectroscopy source review: Eradiate Gecko/Komodo are precomputed mixture coefficients (https://eradiate.readthedocs.io/en/latest/data/absorption_databases.html); do not assert arbitrary 3-bar mixture coverage. HITRAN HAPI (https://hitran.org/hapi/) and RADIS are candidates for composition-specific line calculations, supplemented by applicable collision-induced absorption and continuum data. The pinned SOCRATES refractive-index database clamps N2 below 467.9 nm and O2 below 400 nm; using its unqualified full-visible Rayleigh coefficients would violate the current no-extrapolation contract. A composition-aware Rayleigh source covering 360–830 nm is still required.
+
+
+## Shared-code boundary
+
+Fluxcommon already owns a dependency-free scientific run-provenance
+record package. It is a release candidate without a selected distribution
+license or published artifact. Evaluate adoption of that existing package
+in both projects after licensing, packaging and schema compatibility are
+resolved; do not implement another common run-record schema. Keep
+physics-specific conservation, optical closures, native execution policy
+and tolerance decisions in their respective projects. Python standard
+library arithmetic, FLINT and upstream native engines are the arithmetic
+authorities; do not create a generic numerical utility package merely
+to wrap existing APIs. The DustPhysics gitlink remains the reviewed
+integration revision until the new optical aggregation has passed native
+replay and aerosol consumer compatibility checks.

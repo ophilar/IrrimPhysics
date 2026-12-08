@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from math import fsum, isfinite, pi
+from fractions import Fraction
+from irrimphysics.physics.reservoirs import inventory_residual
 
 from irrimphysics.constants import R_EARTH
 from irrimphysics.physics.planet import planet_metrics
@@ -31,19 +33,19 @@ def project_phases(parcel, inventory, *, reservoirs, molar_masses, copies,
     candidate = {r: {} for r in reservoirs.values()}
     residual = {}
     for e in sorted(elements):
-        before = fsum(inventory[r][e] for r in reservoirs.values())
+        before=sum(Fraction(inventory[r][e]) for r in reservoirs.values())
         row = parcel["element_balance"][e]
         phases = row["phase_mol"]
         values = {f"{e}_{p}": phases[p] for p in (*PHASE_NAMES,"other")}
         values[f"{e}_total"] = row["total_mol"]
-        expected = before / copies / molar_masses[e]
+        expected=float(before/Fraction(copies)/Fraction(molar_masses[e]))
         phase_balance(values,{e:expected},relative=element_rtol,absolute_mol=0)
         for p,r in reservoirs.items():
             candidate[r][e] = phases[p]*molar_masses[e]*copies
-        after = fsum(candidate[r][e] for r in reservoirs.values())
-        residual[e] = after-before
-        if abs(residual[e]) > element_rtol*before:
+        difference=inventory_residual((candidate[r][e] for r in reservoirs.values()),(before,))
+        if abs(difference)>Fraction(element_rtol)*before:
             raise ValueError(f"Scaled elemental inventory does not close: {e}")
+        residual[e]=float(difference)
     gas_mass = fsum(candidate["atmosphere"].values())
     hydro = gas_mass*gravity/area
     native = float(parcel["gas_pressure_atm"])*PA_PER_ATM
@@ -83,7 +85,7 @@ def parcel_projection(cfg, parcel, ledger, plan):
     totals = ledger["initial_element_totals_kg"]
     tol = float(plan["element_relative_tolerance"])
     if set(totals) != set(inventory["atmosphere"]) or any(
-        not isfinite(v) or v < 0 or abs(fsum(m[e] for m in inventory.values())-v)>tol*v
+        not isfinite(v) or v < 0 or abs(inventory_residual((m[e] for m in inventory.values()),(v,)))>Fraction(tol)*Fraction(v)
         for e,v in totals.items()
     ):
         raise ValueError("Ledger snapshot violates initial elemental totals")

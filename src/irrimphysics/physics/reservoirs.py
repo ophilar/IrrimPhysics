@@ -7,6 +7,11 @@ from fractions import Fraction
 from irrimphysics.constants import YEAR_S
 
 
+def inventory_residual(actual,expected):
+    """Exact difference of represented inventory terms, before report rounding."""
+    return sum(map(Fraction,actual))-sum(map(Fraction,expected))
+
+
 def evolve_reservoirs(problem: dict) -> dict:
     """Integrate simultaneous constant transfer rates over explicit intervals.
 
@@ -68,11 +73,11 @@ def evolve_reservoirs(problem: dict) -> dict:
             for e, mass in inventory.items():
                 if mass < 0:
                     raise ValueError(f"Inventory exhausted: {reservoir}/{e} at {end} yr")
-        closure={e:sum(m[e] for m in updated.values())-totals[e] for e in sorted(elements)}
+        closure={e:inventory_residual((m[e] for m in updated.values()),(totals[e],)) for e in sorted(elements)}
         if any(closure.values()):
             raise ArithmeticError("Elemental inventory does not close")
         rounded=snapshot(updated)
-        rounded_closure={e:float(sum(Fraction(m[e]) for m in rounded.values())-totals[e])
+        rounded_closure={e:float(inventory_residual((m[e] for m in rounded.values()),(totals[e],)))
                          for e in sorted(elements)}
         history.append({"age_yr": end, "inventory_kg": rounded,
                         "transfers": transfers, "closure_kg": {e:float(v) for e,v in closure.items()},

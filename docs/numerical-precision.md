@@ -47,3 +47,15 @@ calls and scientific tolerances are unchanged; these are stable numerical
 evaluations, not certified bounds on the native equilibrium model.
 Regression cases exercise sub-ULP transfers and adjacent pressures.
 No new arithmetic dependency or upstream fork is required for this increment.
+
+
+## Consolidation
+
+The elemental ledger, closed native phase partition audit, and planetary
+parcel projection share the exact represented inventory difference in
+physics/reservoirs.py. Each caller retains its physical acceptance budget.
+This prevents a rounded phase sum from hiding a residual smaller than the
+ULP of a large stock. Keep the numerical decisions local to the physical
+model rather than extracting a trivial Fraction wrapper into Fluxcommon.
+Particle optical aggregation belongs to DustPhysics, consumed through the
+existing reviewed vendor and artifact boundary.

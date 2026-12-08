@@ -48,3 +48,11 @@ def test_reaction_temperature_preserves_initial_state():
     assert "REACTION_PRESSURE 1" in case and "REACTION_TEMPERATURE 1" in case
     assert 'PUNCH GAS("CO2(g)")' in case
     assert "temperature_k" in columns
+
+
+def test_phase_partition_residual_survives_rounding_of_large_inventory():
+    data={"C_total":1e16,"C_aqueous":1e16,"C_gas":1.,"C_solid":0.,"C_other":0.}
+    with pytest.raises(ValueError,match="does not close"):
+        phase_balance(data,{"C":1e16},relative=5e-17,absolute_mol=0.)
+    row=phase_balance(data,{"C":1e16},relative=2e-16,absolute_mol=0.)["C"]
+    assert row["partition_residual_mol"]==1.
