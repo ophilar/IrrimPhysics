@@ -115,3 +115,19 @@ consumer commits; no private repository credentials are exposed to
 public CI. The ordinary public numerical and security checks remain
 unchanged. The operator may run the certified integration tests from
 an authorized existing Fluxcommon checkout.
+
+
+## Actual orbital scalar API profile
+
+Run `python integration/arb/profile_orbital_energy.py` in the existing
+authorized certified environment. Profile 128 represented states with
+exact parabolic, sub-ULP excess, near-bound and ordinary irrational-radius
+cases across powers-of-two scales. Check every result against independent
+256-bit direct Arb evaluation. Require exact sign and relative magnitude
+agreement within 1e-14 for binary64, or the existing 80-bit relative
+accuracy gate and reference overlap for certified results. The binary64
+control has a different accuracy budget and must not be compared as an
+80-bit candidate. Use seven unprofiled timings and separate cProfile
+traces for explicit initial precision 32/64/128/256. This is a scalar
+diagnostic experiment, not a convergence result for the native AMUSE
+trajectory. No production precision policy is changed.
