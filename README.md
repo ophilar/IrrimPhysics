@@ -134,3 +134,5 @@ using its allowance; compare at matched evaluation counts using the traces rathe
 than claiming equal usage from equal caps. The current screening problem is cheap
 and underconstrained; results are not sufficient to replace native scientific
 optimization. Qualify on held-out expensive physical problems before adoption.
+
+Initial isolated gravity-screening evidence is recorded in [optimizer qualification](docs/optimizer-qualification.md). The full reviewed-runtime benchmark and expensive physical model qualification remain separate.
