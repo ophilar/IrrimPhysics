@@ -87,3 +87,36 @@ The declared vector prior variance of 100 was used unchanged. Both baselines wer
 | Vector Bayesian | 8/9 | 0.176285 |
 
 Successful vector runs reached feasibility after 4–18 evaluations (mean 10). Observed wall time per run, with concurrent workers, was 2.26–2.37 seconds for vector, 2.04–2.47 seconds for scalar and 0.00072–0.00284 seconds for native SciPy. These are exploratory overhead observations on cheap arithmetic, not claims about expensive simulation time. The same tasks motivated the vector policy and therefore cannot independently qualify it. Retain the native production solver; freeze new multi-constraint tasks and the current vector prior before comparing held-out performance, then test actual expensive native simulation calls. The assumed conditional independence of physical channels remains uncalibrated.
+
+## Frozen held-out screening panel
+
+The [panel protocol](../problems/optimizer-heldout-panel.json) and six independent synthetic fixtures were committed **before** measurement at `a18d4de632bb4541f7a771eac6cb0fb20d171d9f`. The prior variance (100), coordinate kernel, five-level grid and 20-distinct-evaluation cap were retained unchanged; the fixture selection and solver seeds were fixed in that commit. Synthetic target values, including extreme density and pressure values, are numerical qualification fixtures rather than defensible planetary models. Independent exhaustive arithmetic enumeration confirmed exactly one feasible point in each 125-coordinate fixture; enumeration supplied no observations to the solvers.
+
+The checksum-verified FluxCommon 0.4.0 wheel from packaging run 48414603389 was installed without dependencies in an isolated directory. The committed fixture intervals and the screening metric equations were replayed in Python 3.13.5, SciPy 1.17.0, NumPy 2.3.5 and Node 22.16.0. Six CPU processes ran each case with single-threaded BLAS/OMP settings. The complete repository checkout was unavailable (network DNS resolution failed); this is an isolated arithmetic replay, not a run of the reviewed physical simulator environment. All 54 runs used exactly 20 distinct evaluations. No changes to the optimizer were made after freezing the panel.
+
+| Case | SciPy feasible / 3 | Scalar feasible / 3 | Vector feasible / 3 | Vector first feasible (seeds 3, 4, 5) |
+| --- | ---: | ---: | ---: | --- |
+| 1 | 0 | 0 | 2 | 10, 10, — |
+| 2 | 0 | 0 | 3 | 8, 8, 5 |
+| 3 | 0 | 0 | 2 | 10, 10, — |
+| 4 | 0 | 0 | 3 | 6, 6, 15 |
+| 5 | 0 | 2 | 3 | 12, 12, 3 |
+| 6 | 0 | 0 | 3 | 9, 9, 8 |
+
+| Policy | Feasible runs | Mean best squared violation | Observed wall-time range (s) |
+| --- | ---: | ---: | ---: |
+| SciPy DE | 0/18 | 40.591272 | 0.00066–0.01110 |
+| Scalar Bayesian | 2/18 | 41.683641 | 3.319–3.898 |
+| Vector Bayesian | 16/18 | 0.944001 | 3.658–4.107 |
+
+Successful vector runs reached feasibility in 3–15 evaluations (mean 8.8125). The unsuccessful vector runs had best squared violations 11.616422 (case 1, seed 5) and 5.375604 (case 3, seed 5). The scalar successes both reached feasibility at evaluation 17 (case 5, seeds 3 and 4). Seeds 3 and 4 happened to select the same initial coordinate (1,1,0), whereas seed 5 selected (3,0,4). The deterministic Bayesian methods therefore have only twelve distinct case/start pairs: vector 10/12 feasible and scalar 1/12. Native differential evolution still uses distinct RNG seeds. Neither nominal joint probabilities nor statistical independence across the eighteen runs are established. This confirms improved sample efficiency on the frozen synthetic panel, not general optimization superiority, calibrated uncertainty, or actual native-simulation time savings.
+
+To reproduce in the reviewed repository environment with the exact pinned optimizer, execute the existing benchmark once per frozen fixture:
+
+```sh
+for case in 1 2 3 4 5 6; do
+  python scripts/benchmark_optimization.py --problem "problems/optimizer-heldout-$case.yaml" --levels 5 --budget 20 --seeds 3 4 5 --constraint-prior-variance 100
+done
+```
+
+The production solver remains SciPy. The next gate is the same budgeted comparison on independently frozen actual native-simulation inputs, with observed engine failures and runtime cost retained. The reviewed environment and native engine inputs are required to execute that gate. The isolated replay retained per-run traces locally; this document records measured summaries rather than publishing an additional permanent trace store.
