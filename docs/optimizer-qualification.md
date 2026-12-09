@@ -120,3 +120,17 @@ done
 ```
 
 The production solver remains SciPy. The next gate is the same budgeted comparison on independently frozen actual native-simulation inputs, with observed engine failures and runtime cost retained. The reviewed environment and native engine inputs are required to execute that gate. The isolated replay retained per-run traces locally; this document records measured summaries rather than publishing an additional permanent trace store.
+
+## Native PlanetProfile qualification entry point
+
+The existing `planetprofile-fit` command now exposes an explicit single-epoch comparison mode; it uses the same native `UpdateRun` evaluator, residual scoring, input checks and output ownership as production fitting. Both methods start at the identical seeded salinity/temperature coordinate and independently pay for each actual native call. They stop at a measured feasible candidate or the declared native-call cap. Invalid solver results consume one call and are retained in the native trace; the vector policy removes those coordinates from its legal proposal set, reduces its remaining total budget, and conditions only on valid measured residuals. It does not invent constraint values or claim a calibrated validity model. Unexpected solver failures propagate. The production multi-epoch shared-salinity search is unchanged.
+
+From an initialized, reviewed PlanetProfile workspace, select a pinned template, single epoch target and grid from actual native outputs. Use an output outside the clean repository and install the wheel built from the committed FluxCommon pin:
+
+```sh
+irrimphysics planetprofile-fit --template "$TEMPLATE" --epochs "$EPOCH" \\
+  --grid "$GRID" --output "$NEW_REPORT" --max-evaluations 20 --seed 0 \\
+  --qualification-prior-variance 100 --qualification-repo-root "$IRRIM_REPO"
+```
+
+The native-call cap must be below the full grid size (maximum 4096 coordinates). Repeat with predeclared distinct starts and independently frozen epoch inputs, recording actual call counts, invalid evaluations, first-feasible evaluations and wall time. The report binds exact template, epoch, grid, code and optimizer source identities plus the workspace config and Python distribution inventory. This entry point has contract tests with synthetic native receipts; the reviewed native simulation inputs and installed PlanetProfile runtime remain necessary to run the qualification itself. No native results are inferred from the synthetic tests.

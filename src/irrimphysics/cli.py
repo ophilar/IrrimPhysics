@@ -145,6 +145,10 @@ def main() -> None:
     pp_fit.add_argument("--output", type=Path, required=True)
     pp_fit.add_argument("--max-evaluations", type=int, help="Cap native solver calls and enable adaptive search when below full grid size")
     pp_fit.add_argument("--seed", type=int, default=0)
+    pp_fit.add_argument("--qualification-prior-variance", type=float,
+                        help="Compare native SciPy and shared vector feasibility on one epoch")
+    pp_fit.add_argument("--qualification-repo-root", type=Path,
+                        help="Clean pinned IrrimPhysics checkout for qualification")
 
     photo = sub.add_parser("photochem-reference", help="Run the native Photochem Modern Earth reference")
     photo.add_argument("--checkout", type=Path, required=True)
@@ -403,7 +407,14 @@ def main() -> None:
         from irrimphysics.engines.planetprofile_fit import fit_native_epochs
 
         result = fit_native_epochs(args.template, args.epochs, args.grid, args.output,
-                                   max_evaluations=args.max_evaluations, seed=args.seed)
+                                   max_evaluations=args.max_evaluations, seed=args.seed,
+                                   qualification_prior_variance=args.qualification_prior_variance,
+                                   qualification_repo_root=args.qualification_repo_root)
+        if args.qualification_prior_variance is not None:
+            print(json.dumps({"scope": result["scope"], "runs": [
+                {k: v for k, v in run.items() if k != "trials"} for run in result["runs"]],
+                "output": str(args.output)}, indent=2))
+            return
         print(json.dumps({"planned_evaluations": result["planned_evaluations"],
                           "actual_evaluations": result["actual_evaluations"],
                           "termination_reason": result["termination_reason"],

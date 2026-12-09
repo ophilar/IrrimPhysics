@@ -62,3 +62,57 @@ def test_adaptive_stops_at_feasible_candidate_and_exhaustive_remains_available()
     assert len(trials) == 8 and reason == "grid_exhausted"
     with pytest.raises(ValueError, match="budget"):
         search_grid([250], [0], [1, 2], evaluate, max_evaluations=1)
+
+
+def test_single_epoch_native_qualification_preserves_invalid_call_budget():
+    from irrimphysics.engines.planetprofile_fit import qualify_single_epoch
+    calls = []
+    def evaluate(salt, age, tb):
+        calls.append((salt, age, tb))
+        trial = {"wOcean_ppt": salt, "age_yr": age, "Tb_K": tb,
+                 "valid": len(calls) % 2 == 0}
+        if trial["valid"]:
+            trial.update({"objective": 4, "within_tolerances": False,
+                          "residuals": {"qSurf_Wm2": {"residual": 3}}})
+        else:
+            trial["reason"] = "native invalid"
+        return trial
+
+    budgets = []
+    def proposal(catalogue, observations, covariance, **options):
+        budgets.append(options["evaluation_budget"])
+        assert all(values == (3.0,) for _,values in observations)
+        assert options["bounds"] == [(-1,1)]
+        assert options["prior_variances"] == [100.0]
+        assert covariance(catalogue[0],catalogue[0]) == 1
+        chosen = catalogue[options["initial_index"]] if not observations else next(
+            point for point in catalogue if point not in {key for key,_ in observations})
+        return {"coordinate": chosen, "stopping": {"shouldStop": False}}
+
+    report = qualify_single_epoch([240,250,260], [0,10], 1, evaluate,
+        {"qSurf_Wm2": 1}, max_evaluations=4, seed=3, prior_variance=100, propose=proposal)
+    native, shared = report["runs"]
+    for row in (native, shared):
+        assert row["actual_evaluations"] == 4
+        assert row["invalid_evaluations"] == 2
+        assert row["first_feasible_evaluation"] is None
+        assert len({(t["wOcean_ppt"],t["Tb_K"]) for t in row["trials"]}) == 4
+    assert native["trials"][0]["Tb_K"] == shared["trials"][0]["Tb_K"]
+    assert native["trials"][0]["wOcean_ppt"] == shared["trials"][0]["wOcean_ppt"]
+    assert budgets == [4,3,3,2]
+
+
+def test_single_epoch_native_qualification_stops_at_measured_feasibility():
+    from irrimphysics.engines.planetprofile_fit import qualify_single_epoch
+    def evaluate(salt, age, tb):
+        return {"wOcean_ppt": salt, "age_yr": age, "Tb_K": tb, "valid": True,
+                "objective": 0, "within_tolerances": True,
+                "residuals": {"qSurf_Wm2": {"residual": 0}}}
+    def propose(catalogue, observations, covariance, **options):
+        return {"coordinate": catalogue[options["initial_index"]],
+                "stopping": {"shouldStop": False}}
+    report = qualify_single_epoch([240,250], [0,10], 1, evaluate,
+        {"qSurf_Wm2": 1}, max_evaluations=2, seed=3, prior_variance=100, propose=propose)
+    for row in report["runs"]:
+        assert row["actual_evaluations"] == row["first_feasible_evaluation"] == 1
+        assert row["termination_reason"] == "tolerances_met"
