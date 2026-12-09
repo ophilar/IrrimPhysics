@@ -47,3 +47,38 @@ def test_rejects_oversized_grid_before_allocation():
     with pytest.raises(ValueError, match="4096"):
         benchmark_module.benchmark(problem, screening_metrics, levels=1000000,
                                    budget=5, seed=1, invoke_search=None)
+
+
+def test_vector_method_uses_same_measured_budget_and_signed_metrics():
+    problem = load_search_problem("problems/aethel.yaml")
+
+    def scalar(catalogue, evaluate, covariance, *, evaluation_budget,
+               initial_index, timeout_seconds):
+        order = [catalogue[initial_index], *(
+            point for i, point in enumerate(catalogue) if i != initial_index)]
+        for point in order[:evaluation_budget]:
+            evaluate(point)
+        return {"stopping": {"reason": "evaluation_budget"}}
+
+    observed = []
+    def vector(catalogue, evaluate, covariance, *, bounds, prior_means,
+               prior_variances, evaluation_budget, initial_index, timeout_seconds):
+        assert bounds[0] == pytest.approx((-2, 2))
+        assert prior_means == [0.0]
+        assert prior_variances == [100.0]
+        order = [catalogue[initial_index], *(
+            point for i, point in enumerate(catalogue) if i != initial_index)]
+        for point in order[:evaluation_budget]:
+            observed.append(evaluate(point))
+        return {"stopping": {"reason": "evaluation_budget"}}
+
+    native, scalar_result, vector_result = benchmark_module.benchmark(
+        problem, screening_metrics, levels=3, budget=5, seed=1,
+        invoke_search=scalar, invoke_feasible_search=vector,
+        constraint_prior_variance=100.0)
+    assert vector_result["method"] == "shared_constraints"
+    assert vector_result["trace"] == scalar_result["trace"]
+    assert native["initial_coordinate"] == vector_result["initial_coordinate"]
+    assert vector_result["actual_evaluations"] == 5
+    for values, row in zip(observed, vector_result["trace"], strict=True):
+        assert row["objective"] == pytest.approx(max(abs(values[0]) - 2, 0)**2)

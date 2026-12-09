@@ -23,10 +23,21 @@ from irrimphysics.fit.evaluators import screening_metrics
 from irrimphysics.fit.scenario import apply_values, load_search_problem
 
 
-def benchmark(problem, evaluator, *, levels, budget, seed, invoke_search):
+def benchmark(problem, evaluator, *, levels, budget, seed, invoke_search,
+              invoke_feasible_search=None, constraint_prior_variance=None):
     if levels < 2 or budget < 1 or not problem.parameters:
         raise ValueError("Require at least two levels, positive budget and parameters")
     base = load_scenario(problem.base_scenario)
+    if invoke_feasible_search is not None:
+        if (constraint_prior_variance is None or not np.isfinite(constraint_prior_variance)
+                or constraint_prior_variance <= 0 or not problem.requirements):
+            raise ValueError("Require explicit positive constraint prior variance and intervals")
+        if any(not np.isfinite([r.minimum, r.maximum, r.scale]).all()
+               or r.minimum >= r.maximum or r.scale <= 0 for r in problem.requirements):
+            raise ValueError("Require finite increasing constraints and positive scales")
+        centers = [(r.minimum + r.maximum) / 2 for r in problem.requirements]
+        bounds = [((r.minimum - c) / r.scale, (r.maximum - c) / r.scale)
+                  for r, c in zip(problem.requirements, centers, strict=True)]
     dims = len(problem.parameters)
     grid_size = levels ** dims
     if budget > grid_size:
@@ -36,7 +47,7 @@ def benchmark(problem, evaluator, *, levels, budget, seed, invoke_search):
     catalogue = tuple(product(range(levels), repeat=dims))
     start = random.Random(seed).randrange(len(catalogue))
 
-    def objective(coordinate):
+    def evaluate(coordinate):
         values = np.array([p.minimum + i / (levels - 1) * (p.maximum - p.minimum)
                            for p, i in zip(problem.parameters, coordinate, strict=True)])
         metrics = evaluator(apply_values(base, problem.parameters, values))
@@ -44,7 +55,11 @@ def benchmark(problem, evaluator, *, levels, budget, seed, invoke_search):
         score = float(np.dot(violations, violations))
         if not np.isfinite(score) or score < 0:
             raise ValueError("Invalid measured objective")
-        return score
+        return score, metrics
+
+    def covariance(a, b):
+        return float(np.exp(-0.5 * sum(((x-y)/(levels-1)*2)**2
+                    for x,y in zip(a,b,strict=True))))
 
     def run(method):
         measurements = {}
@@ -61,14 +76,25 @@ def benchmark(problem, evaluator, *, levels, budget, seed, invoke_search):
             if key not in measurements:
                 if len(measurements) >= budget:
                     raise BudgetExhausted
-                measurements[key] = objective(key)
-            return measurements[key]
+                measurements[key] = evaluate(key)
+            return measurements[key][0]
+
+        def constraint_values(coordinate):
+            measured(coordinate)
+            _, metrics = measurements[tuple(coordinate)]
+            return tuple((float(metrics[r.metric]) - c) / r.scale
+                         for r, c in zip(problem.requirements, centers, strict=True))
 
         if method == "shared":
             # Both methods start from the same actual coordinate.
             result = invoke_search(catalogue, lambda key: 1 / (1 + measured(key)),
-                lambda a,b: float(np.exp(-0.5 * sum(((x-y)/(levels-1)*2)**2
-                    for x,y in zip(a,b,strict=True)))),
+                covariance,
+                evaluation_budget=budget, initial_index=start, timeout_seconds=30)
+            reason = result["stopping"]["reason"]
+        elif method == "shared_constraints":
+            result = invoke_feasible_search(catalogue, constraint_values, covariance,
+                bounds=bounds, prior_means=[0.0] * len(bounds),
+                prior_variances=[constraint_prior_variance] * len(bounds),
                 evaluation_budget=budget, initial_index=start, timeout_seconds=30)
             reason = result["stopping"]["reason"]
         else:
@@ -84,20 +110,25 @@ def benchmark(problem, evaluator, *, levels, budget, seed, invoke_search):
                     reason = str(native.message)
                 except BudgetExhausted:
                     reason = "evaluation_budget"
-        best = min(measurements, key=measurements.__getitem__)
+        best = min(measurements, key=lambda key: measurements[key][0])
+        first_feasible = next((i for i, (score, _) in enumerate(measurements.values(), 1)
+                               if score == 0), None)
         return {"method": method, "initial_coordinate": catalogue[start], "seed": seed, "best_coordinate": best,
-                "objective": measurements[best], "requirements_met": measurements[best] == 0,
+                "objective": measurements[best][0], "requirements_met": measurements[best][0] == 0,
+                "first_feasible_evaluation": first_feasible,
                 "actual_evaluations": len(measurements), "requests": requests,
                 "wall_seconds": time.perf_counter()-begin, "termination": reason,
-                "trace": [{"coordinate": key, "objective": value}
-                          for key,value in measurements.items()]}
+                "trace": [{"coordinate": key, "objective": score}
+                          for key,(score, _) in measurements.items()]}
 
-    native, shared = run("scipy_de"), run("shared")
-    matched = min(native["actual_evaluations"], shared["actual_evaluations"])
-    for row in (native, shared):
+    results = [run("scipy_de"), run("shared")]
+    if invoke_feasible_search is not None:
+        results.append(run("shared_constraints"))
+    matched = min(row["actual_evaluations"] for row in results)
+    for row in results:
         row["matched_evaluations"] = matched
         row["matched_objective"] = min(t["objective"] for t in row["trace"][:matched])
-    return [native, shared]
+    return results
 
 
 def main():
@@ -111,6 +142,8 @@ def main():
     parser.add_argument("--levels", type=int, default=5)
     parser.add_argument("--budget", type=int, default=20)
     parser.add_argument("--seeds", type=int, nargs="+", default=[0,1,2,3,4])
+    parser.add_argument("--constraint-prior-variance", type=float,
+                        help="Enable vector acquisition with an explicit prior variance in tolerance units")
     args = parser.parse_args()
     problem = load_search_problem(args.problem)
     pin = subprocess.check_output(["git", "rev-parse", "HEAD:vendor/fluxcommon"], text=True).strip()
@@ -132,9 +165,13 @@ def main():
         "node_version": subprocess.check_output(["node", "--version"], text=True).strip(),
         "scipy": scipy.__version__, "numpy": np.__version__,
         "levels": args.levels, "evaluation_budget": args.budget,
+        "constraint_prior_variance": args.constraint_prior_variance,
         "runs": [row for seed in args.seeds for row in benchmark(
             problem, screening_metrics, levels=args.levels, budget=args.budget,
-            seed=seed, invoke_search=search_catalogue)],
+            seed=seed, invoke_search=search_catalogue,
+            invoke_feasible_search=(fluxcommon_optimization.search_feasible_catalogue
+                                    if args.constraint_prior_variance is not None else None),
+            constraint_prior_variance=args.constraint_prior_variance)],
     }
     print(json.dumps(report, indent=2, allow_nan=False))
 
