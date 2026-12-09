@@ -24,3 +24,7 @@
 [submodule "vendor/dustphysics"]
 	path = vendor/dustphysics
 	url = https://github.com/ophilar/DustPhysics.git
+
+[submodule "vendor/fluxcommon"]
+	path = vendor/fluxcommon
+	url = https://github.com/ophilar/FluxCommon.git

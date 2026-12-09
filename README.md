@@ -113,3 +113,24 @@ The code reports these gaps instead of inventing parameters.
 ## Cinematic reference rendering
 
 DustPhysics owns the shared native Mitsuba/Eradiate reference renderer; IrrimPhysics supplies the physical scene. See [rendering workflow](docs/aerosol-coupling.md#reference-rendering). Scientific plots remain diagnostic tools.
+
+## Experimental optimization comparison
+
+The production solver remains SciPy differential evolution. An optional, explicit
+benchmark compares its grid-constrained variant with the shared Bayesian optimizer
+on the same physical screening evaluator, identical starting coordinate and maximum
+number of distinct evaluations. No changes to the physical scenario or production
+fit are made. Initialize the pinned `vendor/fluxcommon` submodule, build and install
+its reviewed Python optimization wheel using its own packaging instructions (Node.js
+is required), then run from the repository root:
+
+```sh
+python scripts/benchmark_optimization.py --problem problems/aethel.yaml --levels 5 --budget 20 --seeds 0 1 2 3 4
+```
+
+The JSON report includes per-seed objective traces, actual evaluation counts,
+requests, wall time, feasibility and input fingerprints. A solver can stop before
+using its allowance; compare at matched evaluation counts using the traces rather
+than claiming equal usage from equal caps. The current screening problem is cheap
+and underconstrained; results are not sufficient to replace native scientific
+optimization. Qualify on held-out expensive physical problems before adoption.
