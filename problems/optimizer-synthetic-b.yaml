@@ -1,0 +1,21 @@
+# Synthetic qualification fixture only; not a physical or story requirement.
+# Generated from the analytic screening metrics at grid indices [3,2,3].
+name: optimizer-synthetic-b
+base_scenario: scenarios/aethel/physical.yaml
+search_parameters:
+  planet.mass_earth: [0.10, 0.60]
+  planet.radius_earth: [0.45, 1.00]
+  planet.water_mass_fraction: [0.0001, 0.03]
+requirements:
+  - name: gravity_earth
+    metric: planet.gravity_earth
+    range: [0.8596969438364782, 0.9501913589771601]
+    scale: 0.04524720757034096
+  - name: mean_density_kg_m3
+    metric: planet.mean_density_kg_m3
+    range: [6528.690995325755, 7215.921626412675]
+    scale: 343.6153155434608
+  - name: basal_water_pressure_gpa
+    metric: planet.basal_water_pressure_gpa
+    range: [1.9036040832569998, 2.3266272128696666]
+    scale: 0.21151156480633332

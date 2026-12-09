@@ -29,3 +29,29 @@ Both methods completed 20 distinct evaluations per seed. Feasibility was reached
 ## Decision
 
 Retain the production SciPy path. This is a useful early indication of sample efficiency, not a general superiority result: five seeds on one underconstrained screen, with only five feasible catalogue points differing in water fraction. Use the existing repository benchmark in the reviewed environment to reproduce the comparison; qualify harder, independently specified multi-constraint tasks and actual native-solver evaluations before switching the production search. For explicitly feasibility-only objectives, first-feasible evaluation count is a useful metric alongside total budget, independently of optimization convergence claims.
+
+## Multi-constraint synthetic qualification
+
+Three synthetic inverse problems use the same 125-point catalogue, but now require gravity, mean density and basal water pressure simultaneously. Before evaluation, targets were set by screening the fixed catalogue coordinates (1,1,1), (3,2,3) and (2,3,2) with relative tolerances of 5%, 5% and 10% for the three metrics, respectively. Each case has exactly one feasible grid point by independent full enumeration. These targets are qualification fixtures only, not proposed world assumptions. Both optimizers received only measured scalar objectives and the same seeded initial coordinate, never the oracle solution. Frozen synthetic problem inputs are in `problems/optimizer-synthetic-{a,b,c}.yaml`. The existing benchmark can execute each without a second implementation:
+
+```sh
+for case in a b c; do
+  python scripts/benchmark_optimization.py --problem "problems/optimizer-synthetic-$case.yaml" --levels 5 --budget 20 --seeds 0 1 2
+done
+```
+
+The measured results below are an **isolated arithmetic replay**, using the pinned FluxCommon 0.2.0 wheel and same checksum-verified artifact and CPU environment described above. The replay reconstructed the three analytic metric equations and used squared normalized excess beyond each tolerance; the complete repository benchmark and reviewed production environment were not executed. Both methods completed 20 distinct evaluations in each run.
+
+| Case | Seed | SciPy best violation | Shared best violation | SciPy first feasible | Shared first feasible |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A | 0 | 84.518392 | 14.977012 | — | — |
+| A | 1 | 0 | 14.977012 | 7 | — |
+| A | 2 | 0 | 14.977012 | 11 | — |
+| B | 0 | 0 | 39.477981 | 8 | — |
+| B | 1 | 17.285060 | 36.349030 | — | — |
+| B | 2 | 31.776557 | 39.477981 | — | — |
+| C | 0 | 1.586567 | 48.995009 | — | — |
+| C | 1 | 0 | 48.995009 | 11 | — |
+| C | 2 | 2.511031 | 48.995009 | — | — |
+
+SciPy found 4/9 feasible solutions (mean best squared violation 15.297512); shared Bayesian search found 0/9 (mean 34.135673). Wall time per run was 0.00090–0.00304 seconds for SciPy and 1.91–2.42 seconds for shared search. The second experiment reverses the single-constraint result. A plausible limitation is the reciprocal objective transformation, which compresses large violations toward zero and obscures relative improvements; this mechanism has not yet been isolated experimentally. Preserve SciPy production selection. Future experiments should model individual constraint residuals or test a predeclared log-violation likelihood, compare on new frozen tasks, and account for expensive simulation costs. Do not claim superiority or tune and qualify on the same fixtures.
