@@ -1,0 +1,20 @@
+# Synthetic held-out screening fixture only; not a world requirement.
+name: optimizer-heldout-3
+base_scenario: scenarios/aethel/physical.yaml
+search_parameters:
+  planet.mass_earth: [0.10, 0.60]
+  planet.radius_earth: [0.45, 1.00]
+  planet.water_mass_fraction: [0.0001, 0.03]
+requirements:
+  - name: gravity_earth
+    metric: planet.gravity_earth
+    range: [0.6074397225511267, 0.671380745977561]
+    scale: 0.031970511713217194
+  - name: mean_density_kg_m3
+    metric: planet.mean_density_kg_m3
+    range: [3877.5983534088855, 4285.766601136136]
+    scale: 204.08412386362556
+  - name: basal_water_pressure_gpa
+    metric: planet.basal_water_pressure_gpa
+    range: [0.9503689504177227, 1.16156205051055]
+    scale: 0.10559655004641365

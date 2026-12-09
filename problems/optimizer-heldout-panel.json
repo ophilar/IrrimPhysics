@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "scope": "synthetic held-out screening; no physical scenario adoption",
+  "selection": {
+    "algorithm": "Python random.Random(20261209).sample on lexicographically ordered 5^3 coordinate catalogue excluding the three exploratory witnesses",
+    "excluded": [
+      [
+        1,
+        1,
+        1
+      ],
+      [
+        3,
+        2,
+        3
+      ],
+      [
+        2,
+        3,
+        2
+      ]
+    ],
+    "relative_tolerances": [
+      0.05,
+      0.05,
+      0.1
+    ]
+  },
+  "levels": 5,
+  "evaluation_budget": 20,
+  "seeds": [
+    3,
+    4,
+    5
+  ],
+  "constraint_prior_variance": 100,
+  "fluxcommon_commit": "fd47bb0193a048ce6643692e34f0253309b119d5",
+  "methods": [
+    "scipy_de",
+    "shared",
+    "shared_constraints"
+  ],
+  "primary_metric": "number of runs with measured zero violation at matched budget",
+  "secondary_metrics": [
+    "mean best squared normalized violation",
+    "first feasible evaluation",
+    "wall seconds"
+  ],
+  "decision": "Retain production native solver until reviewed native simulation qualification; no tuning on this panel.",
+  "cases": [
+    {
+      "problem": "problems/optimizer-heldout-1.yaml",
+      "witness": [
+        1,
+        2,
+        2
+      ],
+      "intervals": [
+        [
+          0.40722486813306863,
+          0.4500906437260232,
+          0.0214328877964773
+        ],
+        [
+          3092.537839891147,
+          3418.068138827057,
+          162.7651494679551
+        ],
+        [
+          0.2853817159382091,
+          0.3487998750355889,
+          0.0317090795486899
+        ]
+      ]
+    },
+    {
+      "problem": "problems/optimizer-heldout-2.yaml",
+      "witness": [
+        4,
+        0,
+        1
+      ],
+      "intervals": [
+        [
+          2.818733449381982,
+          3.1154422335274536,
+          0.1483543920727359
+        ],
+        [
+          34487.382431232385,
+          38117.63321346737,
+          1815.125391117494
+        ],
+        [
+          6.881953247504424,
+          8.411276191394297,
+          0.764661471944936
+        ]
+      ]
+    },
+    {
+      "problem": "problems/optimizer-heldout-3.yaml",
+      "witness": [
+        3,
+        3,
+        3
+      ],
+      "intervals": [
+        [
+          0.6074397225511267,
+          0.671380745977561,
+          0.031970511713217194
+        ],
+        [
+          3877.5983534088855,
+          4285.766601136136,
+          204.08412386362556
+        ],
+        [
+          0.9503689504177227,
+          1.16156205051055,
+          0.10559655004641365
+        ]
+      ]
+    },
+    {
+      "problem": "problems/optimizer-heldout-4.yaml",
+      "witness": [
+        1,
+        4,
+        3
+      ],
+      "intervals": [
+        [
+          0.21404757131244428,
+          0.23657889460849107,
+          0.011265661648023385
+        ],
+        [
+          1178.498521517269,
+          1302.5509974664553,
+          62.02623797459311
+        ],
+        [
+          0.11800664708320824,
+          0.1442303464350323,
+          0.013111849675912028
+        ]
+      ]
+    },
+    {
+      "problem": "problems/optimizer-heldout-5.yaml",
+      "witness": [
+        2,
+        0,
+        4
+      ],
+      "intervals": [
+        [
+          1.6442611788061563,
+          1.8173413028910148,
+          0.08654006204242928
+        ],
+        [
+          20117.639751552222,
+          22235.2860411893,
+          1058.8231448185381
+        ],
+        [
+          9.274359436955908,
+          11.33532820072389,
+          1.03048438188399
+        ]
+      ]
+    },
+    {
+      "problem": "problems/optimizer-heldout-6.yaml",
+      "witness": [
+        4,
+        4,
+        1
+      ],
+      "intervals": [
+        [
+          0.5707935234998514,
+          0.6308770522893095,
+          0.030041764394729022
+        ],
+        [
+          3142.6627240460507,
+          3473.4693265772144,
+          165.40330126558163
+        ],
+        [
+          0.28220309535547833,
+          0.34491489432336236,
+          0.03135589948394204
+        ]
+      ]
+    }
+  ]
+}
