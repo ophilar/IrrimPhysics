@@ -61,3 +61,29 @@ SciPy found 4/9 feasible solutions (mean best squared violation 15.297512); shar
 The optional third method `shared_constraints` models each measured metric independently in signed tolerance units (metric minus interval midpoint, divided by the declared requirement scale). Its log-probability acquisition retains direction information lost in reciprocal scalar quality. The prior mean is zero (interval midpoint) in these units, and the covariance uses the same RBF coordinate kernel as the scalar comparison, multiplied by an explicit positive prior variance. No fitted joint correlation or calibrated feasibility certificate is assumed. The common physical evaluator and squared-violation reporting remain authoritative. The scalar and native baseline paths are unchanged. The CLI reports first feasible evaluation for all methods, actual measured counts, matched-budget objectives, and the prior variance.
 
 Use `--constraint-prior-variance 100` to enable the third method for exploratory comparison on the existing fixtures. This is a declared exploratory choice (prior standard deviation ten tolerance units), not a fitted or qualified default. Any subsequent policy selection must be tested on independently fixed tasks. The full reviewed-runtime comparison has not yet been executed. The pinned dependency includes the new shared feasibility API; rebuild and verify the installed wheel as described in the repository README.
+
+### Measured vector-policy exploratory replay
+
+The exact Python 0.4.0 wheel from [FluxCommon packaging run 48414603389](https://github.com/ophilar/FluxCommon/actions/runs/48414603389) at revision `fd47bb0193a048ce6643692e34f0253309b119d5` was installed without dependency resolution in an isolated target directory. The archive SHA-256 was checked against the GitHub artifact digest: `e3b92335bbb5b7cbfa62236440b59f68efbb028b89228430703a28b31b601ab0`. Python 3.13.5, Node 22.16.0, SciPy 1.17.0 and NumPy 2.3.5 were used. Three CPU workers ran paired cases, each with single-threaded BLAS/OMP settings. These were isolated arithmetic replays of the exact committed fixture bounds and screening equations, not the full repository benchmark or reviewed native simulation environment.
+
+The declared vector prior variance of 100 was used unchanged. Both baselines were rerun with identical starting coordinates and evaluation caps; their measured objectives reproduced the previous table. Full enumeration independently confirmed one feasible grid coordinate per fixture. All 27 runs used exactly 20 distinct evaluations, with enumeration excluded from optimizer inputs.
+
+| Case | Seed | Vector best violation | Vector first feasible evaluation |
+| --- | ---: | ---: | ---: |
+| A | 0 | 0 | 16 |
+| A | 1 | 0 | 4 |
+| A | 2 | 0 | 4 |
+| B | 0 | 0 | 9 |
+| B | 1 | 0 | 14 |
+| B | 2 | 0 | 8 |
+| C | 0 | 1.586567 | — |
+| C | 1 | 0 | 18 |
+| C | 2 | 0 | 7 |
+
+| Policy | Feasible runs | Mean best squared violation |
+| --- | ---: | ---: |
+| SciPy DE | 4/9 | 15.297512 |
+| Scalar Bayesian | 0/9 | 34.135673 |
+| Vector Bayesian | 8/9 | 0.176285 |
+
+Successful vector runs reached feasibility after 4–18 evaluations (mean 10). Observed wall time per run, with concurrent workers, was 2.26–2.37 seconds for vector, 2.04–2.47 seconds for scalar and 0.00072–0.00284 seconds for native SciPy. These are exploratory overhead observations on cheap arithmetic, not claims about expensive simulation time. The same tasks motivated the vector policy and therefore cannot independently qualify it. Retain the native production solver; freeze new multi-constraint tasks and the current vector prior before comparing held-out performance, then test actual expensive native simulation calls. The assumed conditional independence of physical channels remains uncalibrated.
