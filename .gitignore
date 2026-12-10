@@ -8,3 +8,12 @@ build/
 outputs/
 runs/
 .env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+
+# Local credentials and machine metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
