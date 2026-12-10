@@ -48,8 +48,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-\          retention-days: 1
-\          include-hidden-files: false
+          retention-days: 1
+          include-hidden-files: false
           name: spiroid-cargo-lock
           path: vendor/spiroid/Cargo.lock
           if-no-files-found: error
