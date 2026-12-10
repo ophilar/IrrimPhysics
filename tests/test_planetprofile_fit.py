@@ -116,3 +116,43 @@ def test_single_epoch_native_qualification_stops_at_measured_feasibility():
     for row in report["runs"]:
         assert row["actual_evaluations"] == row["first_feasible_evaluation"] == 1
         assert row["termination_reason"] == "tolerances_met"
+
+
+def test_single_epoch_qualification_with_installed_shared_engine():
+    """Exercise the real transport when the pinned wheel and Node are installed."""
+    from shutil import which
+    if which("node") is None:
+        pytest.skip("Requires the approved Node runtime")
+    engine = pytest.importorskip("fluxcommon_optimization")
+    from irrimphysics.engines.planetprofile_fit import qualify_single_epoch
+
+    tb_values = [240, 250, 260, 270]
+    salinities = [0, 10, 20, 30]
+    fields = tuple(sorted(TARGET_FIELDS))
+    tolerances = dict.fromkeys(fields, 1)
+
+    def evaluate(salt, age, tb):
+        x, y = salinities.index(salt), tb_values.index(tb)
+        trial = {"wOcean_ppt": salt, "age_yr": age, "Tb_K": tb,
+                 "valid": (x+y) % 5 != 0}
+        if not trial["valid"]:
+            return trial | {"reason": "synthetic invalid point"}
+        residuals = (0., 0., (x-2)*3., 0., 0., (y-1)*4.)
+        objective = sum(max(0, abs(v)-1)**2 for v in residuals)
+        return trial | {"objective": objective, "within_tolerances": objective == 0,
+                        "residuals": {k: {"residual": v}
+                                      for k, v in zip(fields, residuals, strict=True)}}
+
+    report = qualify_single_epoch(tb_values, salinities, 1, evaluate, tolerances,
+        max_evaluations=7, seed=0, prior_variance=100,
+        propose=engine.propose_feasible_catalogue)
+    native, shared = report["runs"]
+    assert (native["trials"][0]["wOcean_ppt"], native["trials"][0]["Tb_K"]) == (
+        shared["trials"][0]["wOcean_ppt"], shared["trials"][0]["Tb_K"])
+    for row in (native, shared):
+        assert 1 <= row["actual_evaluations"] <= 7
+        assert row["actual_evaluations"] == len({
+            (t["wOcean_ppt"], t["Tb_K"]) for t in row["trials"]})
+        assert row["invalid_evaluations"] == sum(not t["valid"] for t in row["trials"])
+    assert shared["first_feasible_evaluation"] == shared["actual_evaluations"] == 5
+    assert shared["termination_reason"] == "tolerances_met"
