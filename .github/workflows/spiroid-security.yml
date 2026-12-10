@@ -45,6 +45,9 @@ jobs:
         run: |
           sha256sum vendor/spiroid/Cargo.lock
           sed 's/^/CARGO_LOCK_LINE:/' vendor/spiroid/Cargo.lock
+      - name: Sanitize artifact text
+        if: always()
+        run: node .github/scripts/sanitize-artifact-text.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
