@@ -1,6 +1,6 @@
 # IrrimPhysics
 
-Scientific forward simulation and parameter inference for physical worlds.
+Simulate physical worlds and estimate their model parameters.
 
 ## Separation of concerns
 
@@ -13,7 +13,7 @@ story requirements -> optimizer -> repeated physical simulations -> feasible par
 The forward simulator never reads story requirements. Aethel is one scenario; the
 physics layer is world-agnostic.
 
-## Aethel physical SSOT
+## Aethel model inputs
 
 `scenarios/aethel/physical.yaml` is the single source of physical candidate inputs
 and model assumptions.
@@ -88,7 +88,7 @@ python -m irrimphysics plot-aerosol --input <report.json> --output <plot.png>
 python -m irrimphysics plot-climate-map --input <native.npz> --variable ts --time-index 0 --output <map.png>
 ```
 
-## Still input-limited, not implementation-limited
+## Calculations awaiting physical inputs
 
 Some high-fidelity calculations intentionally remain disabled until physical inputs
 exist:
@@ -108,9 +108,9 @@ The code reports these gaps instead of inventing parameters.
 - Derived quantities are computed, not manually canonized.
 - Prefer validated external scientific engines over bespoke physics.
 - Upstream engine revisions are reviewed and committed explicitly; individual runs record exact commits.
-- Uncertainty and parameter ranges are first-class.
+- Track uncertainty and parameter ranges.
 
-## Cinematic reference rendering
+## Reference rendering
 
 DustPhysics owns the shared native Mitsuba/Eradiate reference renderer; IrrimPhysics supplies the physical scene. See [rendering workflow](docs/aerosol-coupling.md#reference-rendering). Scientific plots remain diagnostic tools.
 
