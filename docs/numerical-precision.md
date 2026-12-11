@@ -2,7 +2,7 @@
 
 Status: proposed design, source-reconciled at e993c5a40c87104936fa76c463f2fbd307ec545a; not a production implementation.
 Shared arithmetic-method proposal: [DustPhysics precision roadmap](https://github.com/ophilar/DustPhysics/blob/abb5ba9c33cf247227f784685c413fa64cdbe897/docs/numerical-precision.md).
-This document owns IrrimPhysics-specific decisions only. General reusable knowledge belongs in the AIRA knowledge corpus; link existing particles or propose missing ones under its canonical workflow.
+This document covers numerical precision in IrrimPhysics.
 
 ## Current state and target
 
@@ -24,7 +24,7 @@ Constructive real arithmetic (CRA) supplies approximations at requested error bo
 
 Prioritize (1) cancellation/closure in elemental reservoirs, (2) stable pressure residual and bracketing, (3) orbital energy and Roche/Hill threshold reference tests, (4) uncertainty-aware optimizer feasibility. Compare native output to independent analytic or rational witnesses and record achieved error, precision, model/input uncertainty, runtime, RAM and unresolved cases. Measure escalation frequency before admitting the expensive path. Require a separate validated integration method for any claim of rigorous trajectory enclosure. The optimizer may certify an entire scenario region only when the underlying physical outputs and inequalities are valid over that region; a pointwise floating-point evaluation cannot do so.
 
-Existing interfaces, native solver choices, scientific tolerances and canonical scenario inputs remain unchanged by this proposal. No dependency is installed. AIRA knowledge candidates are the same general arithmetic methods linked from DustPhysics, not new duplicate particles.
+Existing interfaces, native solver choices, scientific tolerances and canonical scenario inputs remain unchanged by this proposal. No dependency is installed. See the DustPhysics roadmap above for the shared arithmetic methods.
 
 ## Evidence
 
