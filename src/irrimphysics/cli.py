@@ -13,7 +13,6 @@ from irrimphysics.engines.rows import fit_iron_fraction_for_radius, run_rows
 from irrimphysics.fit.evaluators import screening_metrics
 from irrimphysics.fit.scenario import load_search_problem, search_scenario
 from irrimphysics.pipeline import run_forward
-from irrimphysics.plotting import plot_forward_outputs
 from irrimphysics.validation import failed, validate_environment, validate_physics
 
 
@@ -816,6 +815,8 @@ def main() -> None:
         return
 
     if args.command == "plot":
+        from irrimphysics.plotting import plot_forward_outputs
+
         paths = plot_forward_outputs(out)
         print(json.dumps([str(x) for x in paths], indent=2))
         return

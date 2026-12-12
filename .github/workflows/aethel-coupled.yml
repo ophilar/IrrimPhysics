@@ -28,20 +28,5 @@ jobs:
       - name: Install hash-locked scientific Python environment
         run: bash scripts/install_locked_python.sh
 
-      - name: Run Aethel interior
-        working-directory: scenarios/aethel/vplanet
-        run: vplanet vpl.in
-
-      - name: Inspect VPLanet outputs
-        run: find scenarios/aethel/vplanet -maxdepth 1 -type f -printf '%f\n'
-
-      - name: Stage thermal history
-        run: |
-          mkdir -p outputs/aethel/vplanet
-          cp scenarios/aethel/vplanet/*.forward outputs/aethel/vplanet/
-
       - name: Couple MESA stellar history, interior heat and ice/climate
-        run: python scripts/couple_aethel.py
-
-      - name: Show summary
-        run: cat outputs/aethel/coupled/summary.json
+        run: python -m irrimphysics forward
