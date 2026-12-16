@@ -31,7 +31,7 @@ jobs:
       - uses: julia-actions/setup-julia@da908477b5db94c10ffce8cfea9f2b3b9d5db687
         with:
           version: '1.13.4'
-      - name: Resolve Julia manifest candidate or use reviewed lock
+      - name: Resolve newest compatible Julia manifest candidate
         run: |
           export JULIA_DEPOT_PATH="$RUNNER_TEMP/julia-depot"
           if [[ -s locks/agni-Manifest.toml ]]; then
@@ -39,6 +39,7 @@ jobs:
           else
             julia --startup-file=no --project=vendor/agni -e 'using Pkg; Pkg.instantiate(;allow_build=false,allow_autoprecomp=false)'
           fi
+          julia --startup-file=no --project=vendor/agni -e 'using Pkg; Pkg.update()'
           test -s vendor/agni/Manifest.toml
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
